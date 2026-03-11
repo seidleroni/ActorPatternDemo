@@ -5,7 +5,7 @@
             "name": "Debug ActorPatternDemo",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}/build/ActorPatternDemo.exe",
+            "program": "${command:cmake.launchTargetPath}",
             "args": [],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",

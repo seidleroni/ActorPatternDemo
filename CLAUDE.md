@@ -4,14 +4,18 @@
 A C++ learning project demonstrating Miro Samek's Active Object (Actor) pattern using the ETL (Embedded Template Library). Runs on Windows PC, emulating an embedded system with console output. **No QP/C++ or Samek frameworks** — only ETL primitives.
 
 ## Build
+
+### VS Code (recommended)
+Open the folder in VS Code with CMake Tools extension installed. It auto-configures on open using the `default` preset (VS 2022 generator). Use F5 to build + debug.
+
+### CLI (from Git Bash)
 ```bash
 CMAKE="/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe"
-"$CMAKE" -B build
-"$CMAKE" --build build --config Debug
+"$CMAKE" --preset default
+"$CMAKE" --build --preset default
 ./build/Debug/ActorPatternDemo.exe
 ```
 - Toolchain: MSVC (Visual Studio 2022 Community)
-- Generator: Visual Studio 17 2022 (default), Ninja also works
 - CMake is not on PATH; use the full path above
 
 ## Dependencies
@@ -35,7 +39,7 @@ src/actors/             # Actor implementations (Phase 4+)
 - Target demo: Temperature Control System with Sensor, Controller, Actuator, and Display actors
 
 ## Conventions
-- C++17 standard
+- C++20 (or newer if useful — no restriction on standard version)
 - ETL containers over STL where applicable (fixed-size, no heap)
 - Keep embedded feel: use `bsp::` namespace for board-support-package simulation
 - Console output shows actor activity and state transitions for learning/debugging
