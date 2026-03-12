@@ -52,7 +52,7 @@ etl::fsm_state_id_t CtrlIdle::on_event(const SetPoint& msg)
 {
     context().m_setpoint_C = msg.target_C;
     bsp::printf("[Controller] SetPoint %.1f C -> Active\n", msg.target_C);
-    return static_cast<etl::fsm_state_id_t>(CtrlStateId::Active);
+    return static_cast<etl::fsm_state_id_t>(CtrlStateId::ACTIVE);
 }
 
 // ---------------------------------------------------------------------------
@@ -68,7 +68,7 @@ etl::fsm_state_id_t CtrlActive::on_enter_state()
 etl::fsm_state_id_t CtrlActive::on_event(const SensorFault&)
 {
     bsp::printf("[Controller] SensorFault! -> Fault\n");
-    return static_cast<etl::fsm_state_id_t>(CtrlStateId::Fault);
+    return static_cast<etl::fsm_state_id_t>(CtrlStateId::FAULT);
 }
 
 // ---------------------------------------------------------------------------
@@ -97,7 +97,7 @@ etl::fsm_state_id_t CtrlHeating::on_event(const TemperatureReading& msg)
     if (msg.temperature_C >= ctx.m_setpoint_C)
     {
         bsp::printf("[Controller] %.1f C >= setpoint -> Steady\n", msg.temperature_C);
-        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::STEADY);
     }
 
     return next;
@@ -124,12 +124,12 @@ etl::fsm_state_id_t CtrlSteady::on_event(const TemperatureReading& msg)
     if (msg.temperature_C < ctx.m_setpoint_C - ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C < setpoint-deadband -> Heating\n", msg.temperature_C);
-        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Heating);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::HEATING);
     }
     else if (msg.temperature_C > ctx.m_setpoint_C + ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C > setpoint+deadband -> Cooling\n", msg.temperature_C);
-        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Cooling);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::COOLING);
     }
 
     return next;
@@ -161,7 +161,7 @@ etl::fsm_state_id_t CtrlCooling::on_event(const TemperatureReading& msg)
     if (msg.temperature_C <= ctx.m_setpoint_C)
     {
         bsp::printf("[Controller] %.1f C <= setpoint -> Steady\n", msg.temperature_C);
-        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::STEADY);
     }
 
     return next;
@@ -181,5 +181,5 @@ etl::fsm_state_id_t CtrlFault::on_enter_state()
 etl::fsm_state_id_t CtrlFault::on_event(const SetPoint& msg)
 {
     bsp::printf("[Controller] SetPoint %.1f C in Fault -> Idle (reset)\n", msg.target_C);
-    return static_cast<etl::fsm_state_id_t>(CtrlStateId::Idle);
+    return static_cast<etl::fsm_state_id_t>(CtrlStateId::IDLE);
 }

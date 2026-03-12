@@ -1,5 +1,4 @@
-#ifndef DISPLAY_H
-#define DISPLAY_H
+#pragma once
 
 #include "framework/ActiveObject.h"
 #include "messages/messages.h"
@@ -14,5 +13,3 @@ public:
     void on_receive(const StatusUpdate& msg);
     void on_receive_unknown(const etl::imessage& msg);
 };
-
-#endif // DISPLAY_H

@@ -1,5 +1,4 @@
-#ifndef CONTROLLER_H
-#define CONTROLLER_H
+#pragma once
 
 #include "framework/ActiveObject.h"
 #include "framework/MessageBus.h"
@@ -19,5 +18,3 @@ public:
 private:
     ControllerFsm m_fsm;
 };
-
-#endif // CONTROLLER_H

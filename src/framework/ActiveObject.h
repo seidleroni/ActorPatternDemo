@@ -1,5 +1,4 @@
-#ifndef ACTIVE_OBJECT_H
-#define ACTIVE_OBJECT_H
+#pragma once
 
 #include <cstdint>
 #include <cstring>
@@ -135,5 +134,3 @@ private:
 
     etl::queue<Envelope, QUEUE_SIZE> m_queue;
 };
-
-#endif // ACTIVE_OBJECT_H

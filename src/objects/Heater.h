@@ -1,5 +1,4 @@
-#ifndef HEATER_H
-#define HEATER_H
+#pragma once
 
 #include "etl/fsm.h"
 #include "framework/ActiveObject.h"
@@ -9,8 +8,8 @@
 // State IDs for the flat Heater FSM.
 enum class HeaterStateId : etl::fsm_state_id_t
 {
-    Off = 0,
-    On,
+    OFF = 0,
+    ON,
     COUNT
 };
 
@@ -21,7 +20,7 @@ class HeaterFsm;
 // States — defined before HeaterFsm so they can be held by value.
 // ---------------------------------------------------------------------------
 
-class HtrOff : public FsmState<HeaterFsm, HtrOff, HeaterStateId::Off, HeaterCommand>
+class HtrOff : public FsmState<HeaterFsm, HtrOff, HeaterStateId::OFF, HeaterCommand>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
@@ -29,7 +28,7 @@ public:
     etl::fsm_state_id_t on_event(const HeaterCommand& msg);
 };
 
-class HtrOn : public FsmState<HeaterFsm, HtrOn, HeaterStateId::On, HeaterCommand>
+class HtrOn : public FsmState<HeaterFsm, HtrOn, HeaterStateId::ON, HeaterCommand>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
@@ -68,5 +67,3 @@ public:
 private:
     HeaterFsm m_fsm;
 };
-
-#endif // HEATER_H

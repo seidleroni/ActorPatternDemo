@@ -1,5 +1,4 @@
-#ifndef BSP_H
-#define BSP_H
+#pragma once
 
 // Board Support Package (BSP) — PC simulation layer.
 // On real hardware, retarget bsp::printf to UART and bsp::sleep_ms to HAL_Delay.
@@ -27,5 +26,3 @@ inline void sleep_ms(uint32_t ms)
 }
 
 } // namespace bsp
-
-#endif // BSP_H

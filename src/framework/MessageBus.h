@@ -1,5 +1,4 @@
-#ifndef MESSAGE_BUS_H
-#define MESSAGE_BUS_H
+#pragma once
 
 #include "etl/message_bus.h"
 #include "etl/message_router.h"
@@ -39,5 +38,3 @@ public:
 private:
     etl::message_bus<MAX_SUBSCRIBERS> m_bus;
 };
-
-#endif // MESSAGE_BUS_H

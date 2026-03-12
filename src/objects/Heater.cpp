@@ -34,7 +34,7 @@ etl::fsm_state_id_t HtrOff::on_event(const HeaterCommand& msg)
     etl::fsm_state_id_t next = No_State_Change;
     if (msg.enable)
     {
-        next = static_cast<etl::fsm_state_id_t>(HeaterStateId::On);
+        next = static_cast<etl::fsm_state_id_t>(HeaterStateId::ON);
     }
     return next;
 }
@@ -59,7 +59,7 @@ etl::fsm_state_id_t HtrOn::on_event(const HeaterCommand& msg)
     etl::fsm_state_id_t next = No_State_Change;
     if (!msg.enable)
     {
-        next = static_cast<etl::fsm_state_id_t>(HeaterStateId::Off);
+        next = static_cast<etl::fsm_state_id_t>(HeaterStateId::OFF);
     }
     return next;
 }

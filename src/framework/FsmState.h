@@ -1,5 +1,4 @@
-#ifndef FSM_STATE_H
-#define FSM_STATE_H
+#pragma once
 
 #include "etl/fsm.h"
 
@@ -27,5 +26,3 @@ public:
         return etl::ifsm_state::No_State_Change;
     }
 };
-
-#endif // FSM_STATE_H

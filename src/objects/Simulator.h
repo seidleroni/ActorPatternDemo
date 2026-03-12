@@ -1,5 +1,4 @@
-#ifndef SIMULATOR_H
-#define SIMULATOR_H
+#pragma once
 
 #include "framework/ActiveObject.h"
 #include "framework/MessageBus.h"
@@ -19,5 +18,3 @@ private:
     float m_temp_C;
     bool  m_heaterOn = false;
 };
-
-#endif // SIMULATOR_H

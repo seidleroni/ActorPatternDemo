@@ -1,5 +1,4 @@
-#ifndef CONTROLLER_FSM_H
-#define CONTROLLER_FSM_H
+#pragma once
 
 #include "etl/hfsm.h"
 #include "framework/FsmState.h"
@@ -9,12 +8,12 @@
 // State IDs — sequential, zero-based (required by ETL).
 enum class CtrlStateId : etl::fsm_state_id_t
 {
-    Idle = 0,
-    Active,   // composite parent
-    Heating,  // child of Active
-    Steady,   // child of Active
-    Cooling,  // child of Active
-    Fault,
+    IDLE = 0,
+    ACTIVE,   // composite parent
+    HEATING,  // child of Active
+    STEADY,   // child of Active
+    COOLING,  // child of Active
+    FAULT,
     COUNT
 };
 
@@ -26,21 +25,21 @@ class ControllerFsm;
 // (etl::fsm_state only needs TContext to be declared, not complete.)
 // ---------------------------------------------------------------------------
 
-class CtrlIdle : public FsmState<ControllerFsm, CtrlIdle, CtrlStateId::Idle, SetPoint>
+class CtrlIdle : public FsmState<ControllerFsm, CtrlIdle, CtrlStateId::IDLE, SetPoint>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
     etl::fsm_state_id_t on_event(const SetPoint& msg);
 };
 
-class CtrlActive : public FsmState<ControllerFsm, CtrlActive, CtrlStateId::Active, SensorFault>
+class CtrlActive : public FsmState<ControllerFsm, CtrlActive, CtrlStateId::ACTIVE, SensorFault>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
     etl::fsm_state_id_t on_event(const SensorFault& msg);
 };
 
-class CtrlHeating : public FsmState<ControllerFsm, CtrlHeating, CtrlStateId::Heating, TemperatureReading>
+class CtrlHeating : public FsmState<ControllerFsm, CtrlHeating, CtrlStateId::HEATING, TemperatureReading>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
@@ -48,14 +47,14 @@ public:
     etl::fsm_state_id_t on_event(const TemperatureReading& msg);
 };
 
-class CtrlSteady : public FsmState<ControllerFsm, CtrlSteady, CtrlStateId::Steady, TemperatureReading>
+class CtrlSteady : public FsmState<ControllerFsm, CtrlSteady, CtrlStateId::STEADY, TemperatureReading>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
     etl::fsm_state_id_t on_event(const TemperatureReading& msg);
 };
 
-class CtrlCooling : public FsmState<ControllerFsm, CtrlCooling, CtrlStateId::Cooling, TemperatureReading>
+class CtrlCooling : public FsmState<ControllerFsm, CtrlCooling, CtrlStateId::COOLING, TemperatureReading>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
@@ -63,7 +62,7 @@ public:
     etl::fsm_state_id_t on_event(const TemperatureReading& msg);
 };
 
-class CtrlFault : public FsmState<ControllerFsm, CtrlFault, CtrlStateId::Fault, SetPoint>
+class CtrlFault : public FsmState<ControllerFsm, CtrlFault, CtrlStateId::FAULT, SetPoint>
 {
 public:
     etl::fsm_state_id_t on_enter_state();
@@ -100,5 +99,3 @@ private:
 
     etl::ifsm_state* m_stateList[static_cast<size_t>(CtrlStateId::COUNT)];
 };
-
-#endif // CONTROLLER_FSM_H
