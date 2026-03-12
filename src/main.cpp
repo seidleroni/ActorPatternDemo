@@ -4,6 +4,7 @@
 #include <iostream>
 #include <thread>
 
+#include "etl/message_router.h"
 #include "framework/MessageBus.h"
 #include "objects/Actuator.h"
 #include "objects/Controller.h"
@@ -30,11 +31,19 @@ int main()
     std::cout << "Each actor runs on its own thread with a message queue.\n";
     std::cout << "Press Ctrl+C to exit\n\n";
 
-    Controller controller(1);
-    Display    display(2);
-    Actuator   actuator(3);
+    enum RouterId : etl::message_router_id_t
+    {
+        ROUTER_CONTROLLER = 1,
+        ROUTER_DISPLAY,
+        ROUTER_ACTUATOR,
+        NUM_MESSAGE_ROUTERS  // always last — used as the bus subscriber capacity
+    };
 
-    MessageBus<4> bus;
+    Controller controller(ROUTER_CONTROLLER);
+    Display    display(ROUTER_DISPLAY);
+    Actuator   actuator(ROUTER_ACTUATOR);
+
+    MessageBus<NUM_MESSAGE_ROUTERS> bus;
     bus.addSubscriber(controller);
     bus.addSubscriber(display);
     bus.addSubscriber(actuator);
