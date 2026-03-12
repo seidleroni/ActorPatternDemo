@@ -4,14 +4,17 @@
 #include <iostream>
 #include <thread>
 
-#include "etl/message_bus.h"
+#include "framework/MessageBus.h"
 #include "objects/Actuator.h"
 #include "objects/Controller.h"
 #include "objects/Display.h"
 #include "messages/messages.h"
 
+// Set to false by signal_handler on Ctrl+C (SIGINT), which causes the main
+// loop to exit cleanly. atomic ensures the main thread always sees the update.
 std::atomic<bool> g_running{true};
 
+// Called by the OS when the user presses Ctrl+C.
 void signal_handler(int /*signum*/)
 {
     g_running.store(false);
@@ -19,6 +22,8 @@ void signal_handler(int /*signum*/)
 
 int main()
 {
+    // Register signal_handler so Ctrl+C triggers a clean shutdown
+    // instead of killing the process immediately.
     std::signal(SIGINT, signal_handler);
 
     std::cout << "=== Active Object Pattern Demo ===\n";
@@ -29,7 +34,7 @@ int main()
     Display    display(2);
     Actuator   actuator(3);
 
-    etl::message_bus<4> bus;
+    MessageBus<4> bus;
     bus.subscribe(controller);
     bus.subscribe(display);
     bus.subscribe(actuator);
@@ -48,11 +53,11 @@ int main()
     {
         std::cout << "\n--- tick " << tick << " ---\n";
 
-        bus.receive(TemperatureReading(simulated_temp_C));
+        bus.publish(TemperatureReading(simulated_temp_C));
 
         if (tick == 0)
         {
-            bus.receive(SetPoint(target_C));
+            bus.publish(SetPoint(target_C));
         }
 
         // Only publish HeaterCommand on state change
@@ -60,10 +65,10 @@ int main()
         if (should_heat != heater_on)
         {
             heater_on = should_heat;
-            bus.receive(HeaterCommand(heater_on));
+            bus.publish(HeaterCommand(heater_on));
         }
 
-        bus.receive(StatusUpdate(simulated_temp_C, target_C, heater_on));
+        bus.publish(StatusUpdate(simulated_temp_C, target_C, heater_on));
 
         // Advance simulation: +0.5 C/tick heating, -0.2 C/tick cooling
         if (heater_on)
