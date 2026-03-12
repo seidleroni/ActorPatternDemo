@@ -1,0 +1,83 @@
+#include "Heater.h"
+#include "bsp/bsp.h"
+
+// ---------------------------------------------------------------------------
+// HeaterFsm
+// ---------------------------------------------------------------------------
+
+HeaterFsm::HeaterFsm()
+    : etl::fsm(FSM_ROUTER_ID)
+{
+    stateList_[0] = &off_;
+    stateList_[1] = &on_;
+
+    set_states(stateList_, static_cast<size_t>(HeaterStateId::COUNT));
+}
+
+// ---------------------------------------------------------------------------
+// HtrOff
+// ---------------------------------------------------------------------------
+
+etl::fsm_state_id_t HtrOff::on_enter_state()
+{
+    bsp::printf("[Heater]     -> Off\n");
+    return No_State_Change;
+}
+
+void HtrOff::on_exit_state()
+{
+    bsp::printf("[Heater]     Off ->\n");
+}
+
+etl::fsm_state_id_t HtrOff::on_event(const HeaterCommand& msg)
+{
+    if (msg.enable)
+    {
+        return static_cast<etl::fsm_state_id_t>(HeaterStateId::On);
+    }
+    return No_State_Change;
+}
+
+// ---------------------------------------------------------------------------
+// HtrOn
+// ---------------------------------------------------------------------------
+
+etl::fsm_state_id_t HtrOn::on_enter_state()
+{
+    bsp::printf("[Heater]     -> On\n");
+    return No_State_Change;
+}
+
+void HtrOn::on_exit_state()
+{
+    bsp::printf("[Heater]     On ->\n");
+}
+
+etl::fsm_state_id_t HtrOn::on_event(const HeaterCommand& msg)
+{
+    if (!msg.enable)
+    {
+        return static_cast<etl::fsm_state_id_t>(HeaterStateId::Off);
+    }
+    return No_State_Change;
+}
+
+// ---------------------------------------------------------------------------
+// Heater ActiveObject
+// ---------------------------------------------------------------------------
+
+Heater::Heater(etl::message_router_id_t id)
+    : ActiveObject(id)
+{
+    fsm_.start();
+}
+
+void Heater::on_receive(const HeaterCommand& msg)
+{
+    fsm_.receive(msg);
+}
+
+void Heater::on_receive_unknown(const etl::imessage& msg)
+{
+    bsp::printf("[Heater]     Unknown message id: %d\n", int(msg.get_message_id()));
+}

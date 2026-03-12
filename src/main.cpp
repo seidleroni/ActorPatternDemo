@@ -4,9 +4,9 @@
 #include "bsp/bsp.h"
 #include "etl/message_router.h"
 #include "framework/MessageBus.h"
-#include "objects/Actuator.h"
 #include "objects/Controller.h"
 #include "objects/Display.h"
+#include "objects/Heater.h"
 #include "messages/messages.h"
 
 // Set to false by signal_handler on Ctrl+C (SIGINT), which causes the main
@@ -19,6 +19,21 @@ void signal_handler(int /*signum*/)
     g_running.store(false);
 }
 
+// ---------------------------------------------------------------------------
+// SimSensor — non-threaded router that snoops HeaterCommand from the bus
+// to update the physics simulation in main().
+// ---------------------------------------------------------------------------
+class SimSensor : public etl::message_router<SimSensor, HeaterCommand>
+{
+public:
+    bool heater_on = false;
+
+    using message_router::message_router;
+
+    void on_receive(const HeaterCommand& msg)     { heater_on = msg.enable; }
+    void on_receive_unknown(const etl::imessage&) {}
+};
+
 int main()
 {
     // Register signal_handler so Ctrl+C triggers a clean shutdown
@@ -26,64 +41,44 @@ int main()
     std::signal(SIGINT, signal_handler);
 
     bsp::printf("=== Active Object Pattern Demo ===\n");
-    bsp::printf("Each actor runs on its own thread with a message queue.\n");
+    bsp::printf("Controller HFSM + Heater FSM, event-driven.\n");
     bsp::printf("Press Ctrl+C to exit\n\n");
 
     enum RouterId : etl::message_router_id_t
     {
         ROUTER_CONTROLLER = 1,
         ROUTER_DISPLAY,
-        ROUTER_ACTUATOR,
+        ROUTER_HEATER,
+        ROUTER_SIM_SENSOR,
         NUM_MESSAGE_ROUTERS  // always last — used as the bus subscriber capacity
     };
 
-    Controller controller(ROUTER_CONTROLLER);
-    Display    display(ROUTER_DISPLAY);
-    Actuator   actuator(ROUTER_ACTUATOR);
-
     MessageBus<NUM_MESSAGE_ROUTERS> bus;
+
+    Controller controller(ROUTER_CONTROLLER, bus);
+    Display    display(ROUTER_DISPLAY);
+    Heater     heater(ROUTER_HEATER);
+    SimSensor  sim(ROUTER_SIM_SENSOR);
+
     bus.addSubscriber(controller);
     bus.addSubscriber(display);
-    bus.addSubscriber(actuator);
+    bus.addSubscriber(heater);
+    bus.addSubscriber(sim);
 
     controller.start();
     display.start();
-    actuator.start();
+    heater.start();
 
-    // Bang-bang temperature control simulation
-    float simulated_temp_C = 22.0f;
-    float target_C         = 25.0f;
-    bool  heater_on        = false;
-    int   tick             = 0;
+    // Publish initial setpoint — Controller transitions Idle → Active/Heating.
+    float temp = 22.0f;
+    bus.publish(SetPoint(25.0f));
 
     while (g_running.load())
     {
-        bsp::printf("\n--- tick %d ---\n", tick);
+        bus.publish(TemperatureReading(temp));
 
-        bus.publish(TemperatureReading(simulated_temp_C));
-
-        if (tick == 0)
-        {
-            bus.publish(SetPoint(target_C));
-        }
-
-        // Only publish HeaterCommand on state change
-        bool should_heat = simulated_temp_C < target_C;
-        if (should_heat != heater_on)
-        {
-            heater_on = should_heat;
-            bus.publish(HeaterCommand(heater_on));
-        }
-
-        bus.publish(StatusUpdate(simulated_temp_C, target_C, heater_on));
-
-        // Advance simulation: +0.5 C/tick heating, -0.2 C/tick cooling
-        if (heater_on)
-            simulated_temp_C += 0.5f;
-        else
-            simulated_temp_C -= 0.2f;
-
-        ++tick;
+        // Advance physics: +0.5 C/tick heating, -0.2 C/tick cooling
+        temp += sim.heater_on ? 0.5f : -0.2f;
 
         std::fflush(stdout);
         bsp::sleep_ms(1000);
@@ -93,7 +88,7 @@ int main()
 
     controller.stop();
     display.stop();
-    actuator.stop();
+    heater.stop();
 
     bsp::printf("Shutdown complete.\n");
     return 0;

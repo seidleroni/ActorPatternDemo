@@ -17,8 +17,9 @@ FetchContent_MakeAvailable(etl)
 add_executable(ActorPatternDemo
     src/main.cpp
     src/objects/Controller.cpp
+    src/objects/ControllerFsm.cpp
     src/objects/Display.cpp
-    src/objects/Actuator.cpp
+    src/objects/Heater.cpp
 )
 target_include_directories(ActorPatternDemo PRIVATE src)
 target_link_libraries(ActorPatternDemo PRIVATE etl::etl)
