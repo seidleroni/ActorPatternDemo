@@ -1,4 +1,6 @@
+#include <atomic>
 #include <chrono>
+#include <csignal>
 #include <iostream>
 #include <thread>
 
@@ -6,63 +8,73 @@
 #include "actors/Actuator.h"
 #include "actors/Controller.h"
 #include "actors/Display.h"
+#include "framework/ActiveObject.h"
 #include "messages/messages.h"
+
+std::atomic<bool> g_running{true};
+
+void signal_handler(int /*signum*/)
+{
+    g_running.store(false);
+}
 
 int main()
 {
-    std::cout << "=== Phase 2: ETL Message Routing Demo ===\n";
+    std::signal(SIGINT, signal_handler);
+
+    std::cout << "=== Phase 3: Active Object Pattern Demo ===\n";
+    std::cout << "Each actor runs on its own thread with a message queue.\n";
     std::cout << "Press Ctrl+C to exit\n\n";
 
-    // Each actor is an etl::message_router. The integer argument is a unique
-    // router ID that the message bus uses to tell subscribers apart.
+    // Raw actors — unchanged from Phase 2.
     Controller controller(1);
     Display    display(2);
     Actuator   actuator(3);
 
-    // The message bus is the central hub. The template argument (4) is the
-    // maximum number of subscribers it can hold — fixed at compile time (no heap).
-    etl::message_bus<4> bus;
-    bus.subscribe(controller);
-    bus.subscribe(display);
-    bus.subscribe(actuator);
+    // Wrap each actor in an ActiveObject (composition, not inheritance).
+    // Template args: queue size, then the concrete message types to accept.
+    // Constructor args: unique router ID (different from the inner router), inner router ref.
+    ActiveObject<8, TemperatureReading, SetPoint>    ao_controller(10, controller);
+    ActiveObject<8, TemperatureReading, StatusUpdate> ao_display(20, display);
+    ActiveObject<8, HeaterCommand>                    ao_actuator(30, actuator);
 
-    // Simulation state — represents what a real sensor and BSP would provide.
-    float simulated_temp_C = 22.0f;  // starting temperature
-    float target_C         = 25.0f;  // desired temperature
+    // Subscribe the ActiveObjects (not the raw actors) to the bus.
+    etl::message_bus<4> bus;
+    bus.subscribe(ao_controller);
+    bus.subscribe(ao_display);
+    bus.subscribe(ao_actuator);
+
+    // Start worker threads.
+    ao_controller.start();
+    ao_display.start();
+    ao_actuator.start();
+
+    // Simulation state
+    float simulated_temp_C = 22.0f;
+    float target_C         = 25.0f;
     bool  heater_on        = false;
     int   tick             = 0;
 
-    while (true)
+    while (g_running.load())
     {
-        std::cout << "--- tick " << tick << " ---\n";
+        std::cout << "\n--- tick " << tick << " ---\n";
 
-        // Publish a sensor reading. The bus routes this to every subscriber
-        // that declared TemperatureReading in its template parameter list
-        // (Controller and Display).
         bus.receive(TemperatureReading(simulated_temp_C));
 
-        // Publish the set point once at startup so the Controller knows
-        // what temperature to aim for.
         if (tick == 0)
         {
             bus.receive(SetPoint(target_C));
         }
 
-        // Bang-bang control: turn the heater on when below target, off when at/above.
-        // Only publish a HeaterCommand when the state actually changes, to avoid
-        // flooding the bus with redundant messages.
         bool should_heat = simulated_temp_C < target_C;
         if (should_heat != heater_on)
         {
             heater_on = should_heat;
-            bus.receive(HeaterCommand(heater_on));  // routed to Actuator only
+            bus.receive(HeaterCommand(heater_on));
         }
 
-        // Publish a full status snapshot each tick. Routed to Display only.
         bus.receive(StatusUpdate(simulated_temp_C, target_C, heater_on));
 
-        // Advance the simulation: heating raises temp 0.5 C/tick,
-        // cooling drops it 0.2 C/tick toward ambient.
         if (heater_on)
             simulated_temp_C += 0.5f;
         else
@@ -70,10 +82,17 @@ int main()
 
         ++tick;
 
-        // Flush stdout so output appears immediately rather than buffered in bursts.
         std::cout << std::flush;
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
 
+    std::cout << "\nShutting down...\n";
+
+    // Stop all active objects (joins worker threads, drains queues).
+    ao_controller.stop();
+    ao_display.stop();
+    ao_actuator.stop();
+
+    std::cout << "Shutdown complete.\n";
     return 0;
 }
