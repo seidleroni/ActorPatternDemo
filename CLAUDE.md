@@ -45,4 +45,6 @@ src/objects/            # Concrete ActiveObject implementations
 - Keep embedded feel: use `bsp::` namespace for board-support-package simulation
 - Console output shows object activity and state transitions for learning/debugging
 - Member variables use `m_` prefix (e.g. `m_queue`, `m_bus`)
+- Constants and enum values use ALL_CAPS (e.g. `IDLE`, `MSG_TICK`, `DEADBAND`)
 - Maximum one `return` statement per function — use a local result variable instead of early returns
+- Use `#pragma once` instead of `#ifndef`/`#define` include guards
