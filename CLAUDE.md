@@ -26,21 +26,20 @@ CMAKE="/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/Commo
 ```
 CMakeLists.txt          # Build config, FetchContent for ETL
 src/main.cpp            # Entry point
-src/messages/           # ETL message definitions (Phase 2+)
-src/framework/          # ActiveObject base class (Phase 3+)
-src/actors/             # Actor implementations (Phase 4+)
+src/messages/           # ETL message definitions
+src/framework/          # ActiveObject base class
+src/objects/            # Concrete ActiveObject implementations
 .vscode/                # VS Code build/debug config
 ```
 
-## Architecture (Planned)
-- **ActiveObject** base class: wraps `etl::message_router` + `etl::queue_mpmc_mutex` + `std::thread` with run-to-completion event loop
-- Actors communicate via `etl::message_bus` — no shared state
+## Architecture
+- **ActiveObject** base class: inherits `etl::message_router` (CRTP) + owns `etl::queue_mpmc_mutex` + `std::thread` with run-to-completion event loop
+- Objects communicate via `etl::message_bus` — no shared state
 - FSMs use `etl::fsm` for state management
-- Target demo: Temperature Control System with Sensor, Controller, Actuator, and Display actors
+- Demo: Temperature Control System with Controller, Actuator, and Display objects
 
 ## Conventions
 - C++20 (or newer if useful — no restriction on standard version)
 - ETL containers over STL where applicable (fixed-size, no heap)
 - Keep embedded feel: use `bsp::` namespace for board-support-package simulation
-- Console output shows actor activity and state transitions for learning/debugging
-- Incremental phases: each phase should compile and run independently
+- Console output shows object activity and state transitions for learning/debugging

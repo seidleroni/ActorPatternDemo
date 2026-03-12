@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "WebFetch(domain:www.etlcpp.com)",
+      "WebFetch(domain:www.state-machine.com)",
+      "WebFetch(domain:github.com)",
+      "Bash(cmake:*)",
+      "Bash(xargs grep:*)",
+      "Bash(\"$CMAKE\":*)",
+      "Bash(timeout 5 ./build/Debug/ActorPatternDemo.exe:*)",
+      "Bash(timeout 4 ./build/Debug/ActorPatternDemo.exe:*)"
+    ]
+  }
+}

@@ -12,16 +12,16 @@
 #include "etl/message_router.h"
 #include "etl/queue_mpmc_mutex.h"
 
-// ActiveObject is the base class for all actors. It combines message handling
-// (via etl::message_router CRTP) with its own thread and queue, so each actor
-// processes messages asynchronously on its own thread.
+// ActiveObject is the base class for all active objects in this system.
+// It combines message handling (via etl::message_router CRTP) with its own
+// thread and queue, so each object processes messages asynchronously.
 //
 // Template parameters:
-//   TDerived    — the concrete actor class (CRTP)
+//   TDerived    — the concrete derived class (CRTP)
 //   QUEUE_SIZE  — fixed capacity of the internal message queue
-//   TMessages   — concrete message types this actor handles
+//   TMessages   — concrete message types this object handles
 //
-// Subclass usage:
+// Usage:
 //   class Controller : public ActiveObject<Controller, 8, TemperatureReading, SetPoint>
 //   {
 //       void on_receive(const TemperatureReading& msg) { ... }

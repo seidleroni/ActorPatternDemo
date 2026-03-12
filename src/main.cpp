@@ -5,9 +5,9 @@
 #include <thread>
 
 #include "etl/message_bus.h"
-#include "actors/Actuator.h"
-#include "actors/Controller.h"
-#include "actors/Display.h"
+#include "objects/Actuator.h"
+#include "objects/Controller.h"
+#include "objects/Display.h"
 #include "messages/messages.h"
 
 std::atomic<bool> g_running{true};
@@ -25,7 +25,6 @@ int main()
     std::cout << "Each actor runs on its own thread with a message queue.\n";
     std::cout << "Press Ctrl+C to exit\n\n";
 
-    // Each actor owns its thread and queue — no separate wrapper needed.
     Controller controller(1);
     Display    display(2);
     Actuator   actuator(3);
