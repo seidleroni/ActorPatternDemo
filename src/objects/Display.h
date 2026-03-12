@@ -1,9 +1,6 @@
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
-#include <iomanip>
-#include <iostream>
-
 #include "framework/ActiveObject.h"
 #include "messages/messages.h"
 
@@ -13,24 +10,9 @@ class Display : public ActiveObject<Display, 8, TemperatureReading, StatusUpdate
 public:
     using ActiveObject::ActiveObject;
 
-    void on_receive(const TemperatureReading& msg)
-    {
-        std::cout << "[Display]    Temperature: "
-                  << std::fixed << std::setprecision(1) << msg.temperature_C << " C\n";
-    }
-
-    void on_receive(const StatusUpdate& msg)
-    {
-        std::cout << "[Display]    Status - current: "
-                  << std::fixed << std::setprecision(1) << msg.current_C
-                  << " C  target: " << msg.target_C
-                  << " C  heater: " << (msg.heater_on ? "ON" : "OFF") << "\n";
-    }
-
-    void on_receive_unknown(const etl::imessage& msg)
-    {
-        std::cout << "[Display]    Unknown message id: " << int(msg.get_message_id()) << "\n";
-    }
+    void on_receive(const TemperatureReading& msg);
+    void on_receive(const StatusUpdate& msg);
+    void on_receive_unknown(const etl::imessage& msg);
 };
 
 #endif // DISPLAY_H

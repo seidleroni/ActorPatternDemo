@@ -1,9 +1,7 @@
 #include <atomic>
-#include <chrono>
 #include <csignal>
-#include <iostream>
-#include <thread>
 
+#include "bsp/bsp.h"
 #include "etl/message_router.h"
 #include "framework/MessageBus.h"
 #include "objects/Actuator.h"
@@ -27,9 +25,9 @@ int main()
     // instead of killing the process immediately.
     std::signal(SIGINT, signal_handler);
 
-    std::cout << "=== Active Object Pattern Demo ===\n";
-    std::cout << "Each actor runs on its own thread with a message queue.\n";
-    std::cout << "Press Ctrl+C to exit\n\n";
+    bsp::printf("=== Active Object Pattern Demo ===\n");
+    bsp::printf("Each actor runs on its own thread with a message queue.\n");
+    bsp::printf("Press Ctrl+C to exit\n\n");
 
     enum RouterId : etl::message_router_id_t
     {
@@ -60,7 +58,7 @@ int main()
 
     while (g_running.load())
     {
-        std::cout << "\n--- tick " << tick << " ---\n";
+        bsp::printf("\n--- tick %d ---\n", tick);
 
         bus.publish(TemperatureReading(simulated_temp_C));
 
@@ -87,16 +85,16 @@ int main()
 
         ++tick;
 
-        std::cout << std::flush;
-        std::this_thread::sleep_for(std::chrono::seconds(1));
+        std::fflush(stdout);
+        bsp::sleep_ms(1000);
     }
 
-    std::cout << "\nShutting down...\n";
+    bsp::printf("\nShutting down...\n");
 
     controller.stop();
     display.stop();
     actuator.stop();
 
-    std::cout << "Shutdown complete.\n";
+    bsp::printf("Shutdown complete.\n");
     return 0;
 }

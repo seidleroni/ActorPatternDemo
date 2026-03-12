@@ -5,9 +5,10 @@
 #include <condition_variable>
 #include <cstdint>
 #include <cstring>
-#include <iostream>
 #include <mutex>
 #include <thread>
+
+#include "bsp/bsp.h"
 
 #include "etl/message_router.h"
 #include "etl/queue_mpmc_mutex.h"
@@ -115,16 +116,16 @@ public:
 
                 if (!queue_.push(env))
                 {
-                    std::cout << "[ActiveObject " << this->get_message_router_id()
-                              << "] Queue full, dropped message id: " << int(id) << "\n";
+                    bsp::printf("[ActiveObject %d] Queue full, dropped message id: %d\n",
+                                int(this->get_message_router_id()), int(id));
                 }
                 cv_.notify_one();
                 return;
             }
         }
 
-        std::cout << "[ActiveObject " << this->get_message_router_id()
-                  << "] Unhandled message id: " << int(id) << "\n";
+        bsp::printf("[ActiveObject %d] Unhandled message id: %d\n",
+                    int(this->get_message_router_id()), int(id));
     }
 
     void receive(etl::message_router_id_t /*dest_id*/,

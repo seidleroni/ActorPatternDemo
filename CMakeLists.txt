@@ -14,5 +14,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(etl)
 
-add_executable(ActorPatternDemo src/main.cpp)
+add_executable(ActorPatternDemo
+    src/main.cpp
+    src/objects/Controller.cpp
+    src/objects/Display.cpp
+    src/objects/Actuator.cpp
+)
+target_include_directories(ActorPatternDemo PRIVATE src)
 target_link_libraries(ActorPatternDemo PRIVATE etl::etl)
