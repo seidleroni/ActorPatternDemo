@@ -86,14 +86,14 @@ public:
                 env.size = MSG_TABLE[i].size;
                 std::memcpy(env.data, &msg, env.size);
 
-                if (queue_.full())
+                if (m_queue.full())
                 {
                     bsp::printf("[ActiveObject %d] Queue full, dropped message id: %d\n",
                                 int(this->get_message_router_id()), int(id));
                 }
                 else
                 {
-                    queue_.push(env);
+                    m_queue.push(env);
                 }
                 handled = true;
             }
@@ -116,10 +116,10 @@ public:
     // Called from the main super-loop.
     void poll()
     {
-        while (!queue_.empty())
+        while (!m_queue.empty())
         {
-            dispatch(queue_.front());
-            queue_.pop();
+            dispatch(m_queue.front());
+            m_queue.pop();
         }
     }
 
@@ -133,7 +133,7 @@ private:
         Router::receive(msg);
     }
 
-    etl::queue<Envelope, QUEUE_SIZE> queue_;
+    etl::queue<Envelope, QUEUE_SIZE> m_queue;
 };
 
 #endif // ACTIVE_OBJECT_H

@@ -1,26 +1,26 @@
 #include "Controller.h"
 #include "bsp/bsp.h"
 
-Controller::Controller(etl::message_router_id_t id, MessageBus<5>& bus)
+Controller::Controller(etl::message_router_id_t id, IMessageBus& bus)
     : ActiveObject(id)
 {
-    fsm_.bus = &bus;
-    fsm_.start();
+    m_fsm.m_bus = &bus;
+    m_fsm.start();
 }
 
 void Controller::on_receive(const TemperatureReading& msg)
 {
-    fsm_.receive(msg);
+    m_fsm.receive(msg);
 }
 
 void Controller::on_receive(const SetPoint& msg)
 {
-    fsm_.receive(msg);
+    m_fsm.receive(msg);
 }
 
 void Controller::on_receive(const SensorFault& msg)
 {
-    fsm_.receive(msg);
+    m_fsm.receive(msg);
 }
 
 void Controller::on_receive_unknown(const etl::imessage& msg)

@@ -9,7 +9,7 @@
 class Controller : public ActiveObject<Controller, 8, TemperatureReading, SetPoint, SensorFault>
 {
 public:
-    explicit Controller(etl::message_router_id_t id, MessageBus<5>& bus);
+    explicit Controller(etl::message_router_id_t id, IMessageBus& bus);
 
     void on_receive(const TemperatureReading& msg);
     void on_receive(const SetPoint& msg);
@@ -17,7 +17,7 @@ public:
     void on_receive_unknown(const etl::imessage& msg);
 
 private:
-    ControllerFsm fsm_;
+    ControllerFsm m_fsm;
 };
 
 #endif // CONTROLLER_H

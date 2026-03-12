@@ -9,33 +9,33 @@ ControllerFsm::ControllerFsm()
     : etl::hfsm(FSM_ROUTER_ID)
 {
     // Build state list (must match sequential CtrlStateId order).
-    stateList_[0] = &idle_;
-    stateList_[1] = &active_;
-    stateList_[2] = &heating_;
-    stateList_[3] = &steady_;
-    stateList_[4] = &cooling_;
-    stateList_[5] = &fault_;
+    m_stateList[0] = &m_idle;
+    m_stateList[1] = &m_active;
+    m_stateList[2] = &m_heating;
+    m_stateList[3] = &m_steady;
+    m_stateList[4] = &m_cooling;
+    m_stateList[5] = &m_fault;
 
-    set_states(stateList_, static_cast<size_t>(CtrlStateId::COUNT));
+    set_states(m_stateList, static_cast<size_t>(CtrlStateId::COUNT));
 
     // Establish hierarchy: Active is parent of Heating, Steady, Cooling.
     // First child added becomes the default child (entered when Active is entered).
-    active_.add_child_state(heating_);
-    active_.add_child_state(steady_);
-    active_.add_child_state(cooling_);
+    m_active.add_child_state(m_heating);
+    m_active.add_child_state(m_steady);
+    m_active.add_child_state(m_cooling);
 }
 
 void ControllerFsm::publishHeater(bool on)
 {
-    heater_on = on;
-    if (bus)
-        bus->publish(HeaterCommand(on));
+    m_heaterOn = on;
+    if (m_bus)
+        m_bus->publish(HeaterCommand(on));
 }
 
 void ControllerFsm::publishStatus()
 {
-    if (bus)
-        bus->publish(StatusUpdate(current_C, setpoint_C, heater_on));
+    if (m_bus)
+        m_bus->publish(StatusUpdate(m_current_C, m_setpoint_C, m_heaterOn));
 }
 
 // ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ etl::fsm_state_id_t CtrlIdle::on_enter_state()
 
 etl::fsm_state_id_t CtrlIdle::on_event(const SetPoint& msg)
 {
-    context().setpoint_C = msg.target_C;
+    context().m_setpoint_C = msg.target_C;
     bsp::printf("[Controller] SetPoint %.1f C -> Active\n", msg.target_C);
     return static_cast<etl::fsm_state_id_t>(CtrlStateId::Active);
 }
@@ -90,11 +90,11 @@ void CtrlHeating::on_exit_state()
 etl::fsm_state_id_t CtrlHeating::on_event(const TemperatureReading& msg)
 {
     auto& ctx = context();
-    ctx.current_C = msg.temperature_C;
+    ctx.m_current_C = msg.temperature_C;
     ctx.publishStatus();
 
     etl::fsm_state_id_t next = No_State_Change;
-    if (msg.temperature_C >= ctx.setpoint_C)
+    if (msg.temperature_C >= ctx.m_setpoint_C)
     {
         bsp::printf("[Controller] %.1f C >= setpoint -> Steady\n", msg.temperature_C);
         next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
@@ -117,16 +117,16 @@ etl::fsm_state_id_t CtrlSteady::on_enter_state()
 etl::fsm_state_id_t CtrlSteady::on_event(const TemperatureReading& msg)
 {
     auto& ctx = context();
-    ctx.current_C = msg.temperature_C;
+    ctx.m_current_C = msg.temperature_C;
     ctx.publishStatus();
 
     etl::fsm_state_id_t next = No_State_Change;
-    if (msg.temperature_C < ctx.setpoint_C - ControllerFsm::DEADBAND)
+    if (msg.temperature_C < ctx.m_setpoint_C - ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C < setpoint-deadband -> Heating\n", msg.temperature_C);
         next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Heating);
     }
-    else if (msg.temperature_C > ctx.setpoint_C + ControllerFsm::DEADBAND)
+    else if (msg.temperature_C > ctx.m_setpoint_C + ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C > setpoint+deadband -> Cooling\n", msg.temperature_C);
         next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Cooling);
@@ -154,11 +154,11 @@ void CtrlCooling::on_exit_state()
 etl::fsm_state_id_t CtrlCooling::on_event(const TemperatureReading& msg)
 {
     auto& ctx = context();
-    ctx.current_C = msg.temperature_C;
+    ctx.m_current_C = msg.temperature_C;
     ctx.publishStatus();
 
     etl::fsm_state_id_t next = No_State_Change;
-    if (msg.temperature_C <= ctx.setpoint_C)
+    if (msg.temperature_C <= ctx.m_setpoint_C)
     {
         bsp::printf("[Controller] %.1f C <= setpoint -> Steady\n", msg.temperature_C);
         next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);

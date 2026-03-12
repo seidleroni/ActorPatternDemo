@@ -8,10 +8,10 @@
 HeaterFsm::HeaterFsm()
     : etl::fsm(FSM_ROUTER_ID)
 {
-    stateList_[0] = &off_;
-    stateList_[1] = &on_;
+    m_stateList[0] = &m_off;
+    m_stateList[1] = &m_on;
 
-    set_states(stateList_, static_cast<size_t>(HeaterStateId::COUNT));
+    set_states(m_stateList, static_cast<size_t>(HeaterStateId::COUNT));
 }
 
 // ---------------------------------------------------------------------------
@@ -71,12 +71,12 @@ etl::fsm_state_id_t HtrOn::on_event(const HeaterCommand& msg)
 Heater::Heater(etl::message_router_id_t id)
     : ActiveObject(id)
 {
-    fsm_.start();
+    m_fsm.start();
 }
 
 void Heater::on_receive(const HeaterCommand& msg)
 {
-    fsm_.receive(msg);
+    m_fsm.receive(msg);
 }
 
 void Heater::on_receive_unknown(const etl::imessage& msg)

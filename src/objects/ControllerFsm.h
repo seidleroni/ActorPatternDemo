@@ -79,11 +79,11 @@ public:
     static constexpr etl::message_router_id_t FSM_ROUTER_ID = 254;
     static constexpr float DEADBAND = 0.3f;
 
-    float setpoint_C = 0.0f;
-    float current_C  = 0.0f;
-    bool  heater_on  = false;
+    float m_setpoint_C = 0.0f;
+    float m_current_C  = 0.0f;
+    bool  m_heaterOn   = false;
 
-    MessageBus<5>* bus = nullptr;  // set by Controller before start
+    IMessageBus* m_bus = nullptr;  // set by Controller before start
 
     ControllerFsm();
 
@@ -91,14 +91,14 @@ public:
     void publishStatus();
 
 private:
-    CtrlIdle    idle_;
-    CtrlActive  active_;
-    CtrlHeating heating_;
-    CtrlSteady  steady_;
-    CtrlCooling cooling_;
-    CtrlFault   fault_;
+    CtrlIdle    m_idle;
+    CtrlActive  m_active;
+    CtrlHeating m_heating;
+    CtrlSteady  m_steady;
+    CtrlCooling m_cooling;
+    CtrlFault   m_fault;
 
-    etl::ifsm_state* stateList_[static_cast<size_t>(CtrlStateId::COUNT)];
+    etl::ifsm_state* m_stateList[static_cast<size_t>(CtrlStateId::COUNT)];
 };
 
 #endif // CONTROLLER_FSM_H

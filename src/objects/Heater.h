@@ -48,10 +48,10 @@ public:
     HeaterFsm();
 
 private:
-    HtrOff off_;
-    HtrOn  on_;
+    HtrOff m_off;
+    HtrOn  m_on;
 
-    etl::ifsm_state* stateList_[static_cast<size_t>(HeaterStateId::COUNT)];
+    etl::ifsm_state* m_stateList[static_cast<size_t>(HeaterStateId::COUNT)];
 };
 
 // ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ public:
     void on_receive_unknown(const etl::imessage& msg);
 
 private:
-    HeaterFsm fsm_;
+    HeaterFsm m_fsm;
 };
 
 #endif // HEATER_H
