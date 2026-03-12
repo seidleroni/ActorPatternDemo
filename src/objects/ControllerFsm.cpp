@@ -93,13 +93,14 @@ etl::fsm_state_id_t CtrlHeating::on_event(const TemperatureReading& msg)
     ctx.current_C = msg.temperature_C;
     ctx.publishStatus();
 
+    etl::fsm_state_id_t next = No_State_Change;
     if (msg.temperature_C >= ctx.setpoint_C)
     {
         bsp::printf("[Controller] %.1f C >= setpoint -> Steady\n", msg.temperature_C);
-        return static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
     }
 
-    return No_State_Change;
+    return next;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,18 +120,19 @@ etl::fsm_state_id_t CtrlSteady::on_event(const TemperatureReading& msg)
     ctx.current_C = msg.temperature_C;
     ctx.publishStatus();
 
+    etl::fsm_state_id_t next = No_State_Change;
     if (msg.temperature_C < ctx.setpoint_C - ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C < setpoint-deadband -> Heating\n", msg.temperature_C);
-        return static_cast<etl::fsm_state_id_t>(CtrlStateId::Heating);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Heating);
     }
-    if (msg.temperature_C > ctx.setpoint_C + ControllerFsm::DEADBAND)
+    else if (msg.temperature_C > ctx.setpoint_C + ControllerFsm::DEADBAND)
     {
         bsp::printf("[Controller] %.1f C > setpoint+deadband -> Cooling\n", msg.temperature_C);
-        return static_cast<etl::fsm_state_id_t>(CtrlStateId::Cooling);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Cooling);
     }
 
-    return No_State_Change;
+    return next;
 }
 
 // ---------------------------------------------------------------------------
@@ -155,13 +157,14 @@ etl::fsm_state_id_t CtrlCooling::on_event(const TemperatureReading& msg)
     ctx.current_C = msg.temperature_C;
     ctx.publishStatus();
 
+    etl::fsm_state_id_t next = No_State_Change;
     if (msg.temperature_C <= ctx.setpoint_C)
     {
         bsp::printf("[Controller] %.1f C <= setpoint -> Steady\n", msg.temperature_C);
-        return static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
+        next = static_cast<etl::fsm_state_id_t>(CtrlStateId::Steady);
     }
 
-    return No_State_Change;
+    return next;
 }
 
 // ---------------------------------------------------------------------------

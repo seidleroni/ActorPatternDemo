@@ -76,8 +76,9 @@ public:
     void receive(const etl::imessage& msg) override
     {
         const etl::message_id_t id = msg.get_message_id();
+        bool handled = false;
 
-        for (size_t i = 0; i < MSG_TABLE_SIZE; ++i)
+        for (size_t i = 0; i < MSG_TABLE_SIZE && !handled; ++i)
         {
             if (MSG_TABLE[i].id == id)
             {
@@ -94,12 +95,15 @@ public:
                 {
                     queue_.push(env);
                 }
-                return;
+                handled = true;
             }
         }
 
-        bsp::printf("[ActiveObject %d] Unhandled message id: %d\n",
-                    int(this->get_message_router_id()), int(id));
+        if (!handled)
+        {
+            bsp::printf("[ActiveObject %d] Unhandled message id: %d\n",
+                        int(this->get_message_router_id()), int(id));
+        }
     }
 
     void receive(etl::message_router_id_t /*dest_id*/,
