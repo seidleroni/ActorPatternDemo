@@ -23,7 +23,7 @@ public:
     // StatusUpdate gives a full snapshot: current temp, target, and heater state.
     void on_receive(const StatusUpdate& msg)
     {
-        std::cout << "[Display]    Status — current: "
+        std::cout << "[Display]    Status - current: "
                   << std::fixed << std::setprecision(1) << msg.current_C
                   << " C  target: " << msg.target_C
                   << " C  heater: " << (msg.heater_on ? "ON" : "OFF") << "\n";
