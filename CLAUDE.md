@@ -33,10 +33,11 @@ src/objects/            # Concrete ActiveObject implementations
 ```
 
 ## Architecture
-- **ActiveObject** base class: inherits `etl::message_router` (CRTP) + owns `etl::queue_mpmc_mutex` + `std::thread` with run-to-completion event loop
+- **ActiveObject** base class: inherits `etl::message_router` (CRTP) + owns `etl::queue` — single-threaded, poll-based run-to-completion event loop
 - Objects communicate via `etl::message_bus` — no shared state
 - FSMs use `etl::fsm` for state management
-- Demo: Temperature Control System with Controller, Actuator, and Display objects
+- Main super-loop publishes `Tick`, then polls each actor in deterministic order
+- Demo: Temperature Control System with Simulator, Controller, Heater, and Display actors
 
 ## Conventions
 - C++20 (or newer if useful — no restriction on standard version)

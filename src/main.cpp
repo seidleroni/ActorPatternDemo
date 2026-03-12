@@ -1,47 +1,29 @@
-#include <atomic>
 #include <csignal>
 
 #include "bsp/bsp.h"
-#include "etl/message_router.h"
 #include "framework/MessageBus.h"
 #include "objects/Controller.h"
 #include "objects/Display.h"
 #include "objects/Heater.h"
+#include "objects/Simulator.h"
 #include "messages/messages.h"
 
 // Set to false by signal_handler on Ctrl+C (SIGINT), which causes the main
-// loop to exit cleanly. atomic ensures the main thread always sees the update.
-std::atomic<bool> g_running{true};
+// loop to exit cleanly.
+volatile bool g_running = true;
 
 // Called by the OS when the user presses Ctrl+C.
 void signal_handler(int /*signum*/)
 {
-    g_running.store(false);
+    g_running = false;
 }
-
-// ---------------------------------------------------------------------------
-// SimSensor — non-threaded router that snoops HeaterCommand from the bus
-// to update the physics simulation in main().
-// ---------------------------------------------------------------------------
-class SimSensor : public etl::message_router<SimSensor, HeaterCommand>
-{
-public:
-    bool heater_on = false;
-
-    using message_router::message_router;
-
-    void on_receive(const HeaterCommand& msg)     { heater_on = msg.enable; }
-    void on_receive_unknown(const etl::imessage&) {}
-};
 
 int main()
 {
-    // Register signal_handler so Ctrl+C triggers a clean shutdown
-    // instead of killing the process immediately.
     std::signal(SIGINT, signal_handler);
 
     bsp::printf("=== Active Object Pattern Demo ===\n");
-    bsp::printf("Controller HFSM + Heater FSM, event-driven.\n");
+    bsp::printf("Single-threaded poll-based super-loop.\n");
     bsp::printf("Press Ctrl+C to exit\n\n");
 
     enum RouterId : etl::message_router_id_t
@@ -58,38 +40,33 @@ int main()
     Controller controller(ROUTER_CONTROLLER, bus);
     Display    display(ROUTER_DISPLAY);
     Heater     heater(ROUTER_HEATER);
-    SimSensor  sim(ROUTER_SIM_SENSOR);
+    Simulator  sim(ROUTER_SIM_SENSOR, bus, 22.0f);
 
     bus.addSubscriber(controller);
     bus.addSubscriber(display);
     bus.addSubscriber(heater);
     bus.addSubscriber(sim);
 
-    controller.start();
-    display.start();
-    heater.start();
+    bool first_tick = true;
 
-    // Publish initial setpoint — Controller transitions Idle → Active/Heating.
-    float temp = 22.0f;
-    bus.publish(SetPoint(25.0f));
-
-    while (g_running.load())
+    while (g_running)
     {
-        bus.publish(TemperatureReading(temp));
+        if (first_tick)
+        {
+            bus.publish(SetPoint(25.0f));
+            first_tick = false;
+        }
 
-        // Advance physics: +0.5 C/tick heating, -0.2 C/tick cooling
-        temp += sim.heater_on ? 0.5f : -0.2f;
+        bus.publish(Tick{});
+        sim.poll();          // advances physics, publishes TemperatureReading
+        controller.poll();   // processes TemperatureReading → publishes HeaterCommand/StatusUpdate
+        heater.poll();       // processes HeaterCommand → FSM transition
+        display.poll();      // processes TemperatureReading + StatusUpdate → prints
 
         std::fflush(stdout);
         bsp::sleep_ms(1000);
     }
 
-    bsp::printf("\nShutting down...\n");
-
-    controller.stop();
-    display.stop();
-    heater.stop();
-
-    bsp::printf("Shutdown complete.\n");
+    bsp::printf("\nShutdown complete.\n");
     return 0;
 }

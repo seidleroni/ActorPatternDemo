@@ -10,7 +10,8 @@ enum MessageId : etl::message_id_t {
     MSG_SET_POINT,
     MSG_HEATER_COMMAND,
     MSG_STATUS_UPDATE,
-    MSG_SENSOR_FAULT
+    MSG_SENSOR_FAULT,
+    MSG_TICK
 };
 
 // Each message inherits etl::message<ID>, stamping it with a compile-time ID
@@ -44,5 +45,7 @@ struct StatusUpdate : etl::message<MSG_STATUS_UPDATE> {
 };
 
 struct SensorFault : etl::message<MSG_SENSOR_FAULT> {};
+
+struct Tick : etl::message<MSG_TICK> {};
 
 #endif // MESSAGES_H

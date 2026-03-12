@@ -1,21 +1,18 @@
 #ifndef ACTIVE_OBJECT_H
 #define ACTIVE_OBJECT_H
 
-#include <atomic>
-#include <condition_variable>
 #include <cstdint>
 #include <cstring>
-#include <mutex>
-#include <thread>
 
 #include "bsp/bsp.h"
 
 #include "etl/message_router.h"
-#include "etl/queue_mpmc_mutex.h"
+#include "etl/queue.h"
 
 // ActiveObject is the base class for all active objects in this system.
-// It combines message handling (via etl::message_router CRTP) with its own
-// thread and queue, so each object processes messages asynchronously.
+// It combines message handling (via etl::message_router CRTP) with an
+// internal queue, so each object processes messages with run-to-completion
+// semantics when polled from the main super-loop.
 //
 // Template parameters:
 //   TDerived    — the concrete derived class (CRTP)
@@ -65,13 +62,7 @@ private:
 public:
     explicit ActiveObject(etl::message_router_id_t router_id)
         : Router(router_id)
-        , running_(false)
     {
-    }
-
-    ~ActiveObject()
-    {
-        stop();
     }
 
     ActiveObject(const ActiveObject&)            = delete;
@@ -79,29 +70,9 @@ public:
     ActiveObject(ActiveObject&&)                 = delete;
     ActiveObject& operator=(ActiveObject&&)      = delete;
 
-    void start()
-    {
-        running_.store(true);
-        thread_ = std::thread(&ActiveObject::run, this);
-    }
-
-    void stop()
-    {
-        if (running_.exchange(false))
-        {
-            cv_.notify_one();
-            if (thread_.joinable())
-                thread_.join();
-
-            // Drain any messages that arrived before shutdown
-            Envelope env;
-            while (queue_.pop(env))
-                dispatch(env);
-        }
-    }
-
     // Intercepts the bus delivery: copies the message into the queue and
-    // returns immediately. The worker thread handles it asynchronously.
+    // returns immediately. Processing happens later when poll() is called,
+    // preserving run-to-completion semantics.
     void receive(const etl::imessage& msg) override
     {
         const etl::message_id_t id = msg.get_message_id();
@@ -114,12 +85,15 @@ public:
                 env.size = MSG_TABLE[i].size;
                 std::memcpy(env.data, &msg, env.size);
 
-                if (!queue_.push(env))
+                if (queue_.full())
                 {
                     bsp::printf("[ActiveObject %d] Queue full, dropped message id: %d\n",
                                 int(this->get_message_router_id()), int(id));
                 }
-                cv_.notify_one();
+                else
+                {
+                    queue_.push(env);
+                }
                 return;
             }
         }
@@ -134,6 +108,17 @@ public:
         receive(msg);
     }
 
+    // Drains the queue and dispatches all pending messages.
+    // Called from the main super-loop.
+    void poll()
+    {
+        while (!queue_.empty())
+        {
+            dispatch(queue_.front());
+            queue_.pop();
+        }
+    }
+
 private:
     void dispatch(const Envelope& env)
     {
@@ -144,26 +129,7 @@ private:
         Router::receive(msg);
     }
 
-    void run()
-    {
-        while (running_.load())
-        {
-            Envelope env;
-            while (queue_.pop(env))
-                dispatch(env);
-
-            std::unique_lock<std::mutex> lock(mutex_);
-            cv_.wait(lock, [this] {
-                return !queue_.empty() || !running_.load();
-            });
-        }
-    }
-
-    etl::queue_mpmc_mutex<Envelope, QUEUE_SIZE> queue_;
-    std::thread                                 thread_;
-    std::mutex                                  mutex_;
-    std::condition_variable                     cv_;
-    std::atomic<bool>                           running_;
+    etl::queue<Envelope, QUEUE_SIZE> queue_;
 };
 
 #endif // ACTIVE_OBJECT_H
