@@ -3,17 +3,14 @@
 
 #include <iostream>
 
-#include "etl/message_router.h"
+#include "framework/ActiveObject.h"
 #include "messages/messages.h"
 
-// Actuator subscribes only to HeaterCommand.
-// In a real system this would drive a GPIO pin; here it just prints.
-class Actuator : public etl::message_router<Actuator, HeaterCommand>
+class Actuator : public ActiveObject<Actuator, 8, HeaterCommand>
 {
 public:
-    using message_router::message_router;
+    using ActiveObject::ActiveObject;
 
-    // Called by the bus when the Controller publishes a HeaterCommand.
     void on_receive(const HeaterCommand& msg)
     {
         std::cout << "[Actuator]   Heater " << (msg.enable ? "ON" : "OFF") << "\n";

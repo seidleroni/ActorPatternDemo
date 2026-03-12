@@ -8,7 +8,6 @@
 #include "actors/Actuator.h"
 #include "actors/Controller.h"
 #include "actors/Display.h"
-#include "framework/ActiveObject.h"
 #include "messages/messages.h"
 
 std::atomic<bool> g_running{true};
@@ -26,27 +25,19 @@ int main()
     std::cout << "Each actor runs on its own thread with a message queue.\n";
     std::cout << "Press Ctrl+C to exit\n\n";
 
-    // Actors: each is an etl::message_router that handles specific message types.
+    // Each actor owns its thread and queue — no separate wrapper needed.
     Controller controller(1);
     Display    display(2);
     Actuator   actuator(3);
 
-    // ActiveObjects: wrap each actor with its own thread and queue.
-    // Template args: <queue depth, accepted message types...>
-    // Constructor args: (bus router ID, wrapped actor)
-    ActiveObject<8, TemperatureReading, SetPoint>    ao_controller(10, controller);
-    ActiveObject<8, TemperatureReading, StatusUpdate> ao_display(20, display);
-    ActiveObject<8, HeaterCommand>                    ao_actuator(30, actuator);
-
-    // The bus routes messages to ActiveObjects, which enqueue asynchronously.
     etl::message_bus<4> bus;
-    bus.subscribe(ao_controller);
-    bus.subscribe(ao_display);
-    bus.subscribe(ao_actuator);
+    bus.subscribe(controller);
+    bus.subscribe(display);
+    bus.subscribe(actuator);
 
-    ao_controller.start();
-    ao_display.start();
-    ao_actuator.start();
+    controller.start();
+    display.start();
+    actuator.start();
 
     // Bang-bang temperature control simulation
     float simulated_temp_C = 22.0f;
@@ -89,9 +80,9 @@ int main()
 
     std::cout << "\nShutting down...\n";
 
-    ao_controller.stop();
-    ao_display.stop();
-    ao_actuator.stop();
+    controller.stop();
+    display.stop();
+    actuator.stop();
 
     std::cout << "Shutdown complete.\n";
     return 0;

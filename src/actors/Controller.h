@@ -4,16 +4,13 @@
 #include <iomanip>
 #include <iostream>
 
-#include "etl/message_router.h"
+#include "framework/ActiveObject.h"
 #include "messages/messages.h"
 
-// Controller subscribes to TemperatureReading and SetPoint.
-// Uses CRTP via etl::message_router so the base can call on_receive()
-// on the derived type without virtual dispatch.
-class Controller : public etl::message_router<Controller, TemperatureReading, SetPoint>
+class Controller : public ActiveObject<Controller, 8, TemperatureReading, SetPoint>
 {
 public:
-    using message_router::message_router;
+    using ActiveObject::ActiveObject;
 
     void on_receive(const TemperatureReading& msg)
     {

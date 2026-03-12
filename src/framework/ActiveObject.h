@@ -2,9 +2,9 @@
 #define ACTIVE_OBJECT_H
 
 #include <atomic>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
-#include <condition_variable>
 #include <iostream>
 #include <mutex>
 #include <thread>
@@ -12,42 +12,49 @@
 #include "etl/message_router.h"
 #include "etl/queue_mpmc_mutex.h"
 
-// ActiveObject wraps any etl::imessage_router with its own thread and queue,
-// implementing the Active Object (Actor) pattern via composition.
+// ActiveObject is the base class for all actors. It combines message handling
+// (via etl::message_router CRTP) with its own thread and queue, so each actor
+// processes messages asynchronously on its own thread.
 //
 // Template parameters:
+//   TDerived    — the concrete actor class (CRTP)
 //   QUEUE_SIZE  — fixed capacity of the internal message queue
-//   TMessages   — concrete message types this ActiveObject can enqueue
+//   TMessages   — concrete message types this actor handles
 //
-// Messages are stored as raw bytes in a fixed-size buffer (no heap, no variant).
-// On dequeue the buffer is reinterpreted as etl::imessage and forwarded to the
-// wrapped router, which already knows how to dispatch by message ID.
+// Subclass usage:
+//   class Controller : public ActiveObject<Controller, 8, TemperatureReading, SetPoint>
+//   {
+//       void on_receive(const TemperatureReading& msg) { ... }
+//       void on_receive(const SetPoint& msg)           { ... }
+//       void on_receive_unknown(const etl::imessage&)  { ... }
+//   };
+//
+// Messages are stored as raw bytes in a fixed-size envelope (no heap, no variant).
+// On dequeue, the buffer is reinterpreted as etl::imessage and passed to the
+// CRTP base, which dispatches to the correct on_receive() overload.
 
-template <size_t QUEUE_SIZE, typename... TMessages>
-class ActiveObject : public etl::imessage_router
+template <typename TDerived, size_t QUEUE_SIZE, typename... TMessages>
+class ActiveObject : public etl::message_router<TDerived, TMessages...>
 {
 private:
-    // Maximum size of any message this ActiveObject handles.
-    static constexpr size_t MAX_MSG_SIZE = std::max({sizeof(TMessages)...});
+    using Router = etl::message_router<TDerived, TMessages...>;
 
-    // Alignment requirement for the buffer.
+    static constexpr size_t MAX_MSG_SIZE  = std::max({sizeof(TMessages)...});
     static constexpr size_t MAX_MSG_ALIGN = std::max({alignof(TMessages)...});
 
-    // Static lookup table: message ID -> size in bytes.
-    // Built via pack expansion (no fold expressions).
+    // Static lookup table: message ID -> concrete size in bytes.
+    // Built at compile time via pack expansion; used at runtime to know
+    // how many bytes to memcpy for each message type.
     struct MsgInfo
     {
         etl::message_id_t id;
         size_t            size;
     };
 
-    static constexpr MsgInfo MSG_TABLE[] = {
-        {TMessages::ID, sizeof(TMessages)}...
-    };
+    static constexpr MsgInfo MSG_TABLE[]      = { {TMessages::ID, sizeof(TMessages)}... };
+    static constexpr size_t  MSG_TABLE_SIZE   = sizeof...(TMessages);
 
-    static constexpr size_t MSG_TABLE_SIZE = sizeof...(TMessages);
-
-    // Fixed-size envelope that holds any message as raw bytes.
+    // Fixed-size envelope: holds any handled message as a raw byte copy.
     struct Envelope
     {
         alignas(MAX_MSG_ALIGN) uint8_t data[MAX_MSG_SIZE];
@@ -55,11 +62,8 @@ private:
     };
 
 public:
-    // router_id: unique ID for bus subscription (must differ from wrapped router's ID)
-    // router:    the real message_router that does the actual message handling
-    ActiveObject(etl::message_router_id_t router_id, etl::imessage_router& router)
-        : etl::imessage_router(router_id)
-        , router_(router)
+    explicit ActiveObject(etl::message_router_id_t router_id)
+        : Router(router_id)
         , running_(false)
     {
     }
@@ -69,11 +73,10 @@ public:
         stop();
     }
 
-    // Non-copyable, non-movable
-    ActiveObject(const ActiveObject&) = delete;
+    ActiveObject(const ActiveObject&)            = delete;
     ActiveObject& operator=(const ActiveObject&) = delete;
-    ActiveObject(ActiveObject&&) = delete;
-    ActiveObject& operator=(ActiveObject&&) = delete;
+    ActiveObject(ActiveObject&&)                 = delete;
+    ActiveObject& operator=(ActiveObject&&)      = delete;
 
     void start()
     {
@@ -89,22 +92,19 @@ public:
             if (thread_.joinable())
                 thread_.join();
 
-            // Drain remaining messages after thread exits
+            // Drain any messages that arrived before shutdown
             Envelope env;
             while (queue_.pop(env))
-            {
                 dispatch(env);
-            }
         }
     }
 
-    // --- etl::imessage_router interface ---
-
+    // Intercepts the bus delivery: copies the message into the queue and
+    // returns immediately. The worker thread handles it asynchronously.
     void receive(const etl::imessage& msg) override
     {
         const etl::message_id_t id = msg.get_message_id();
 
-        // Look up the concrete message size from the static table.
         for (size_t i = 0; i < MSG_TABLE_SIZE; ++i)
         {
             if (MSG_TABLE[i].id == id)
@@ -115,7 +115,7 @@ public:
 
                 if (!queue_.push(env))
                 {
-                    std::cout << "[ActiveObject " << get_message_router_id()
+                    std::cout << "[ActiveObject " << this->get_message_router_id()
                               << "] Queue full, dropped message id: " << int(id) << "\n";
                 }
                 cv_.notify_one();
@@ -123,7 +123,7 @@ public:
             }
         }
 
-        std::cout << "[ActiveObject " << get_message_router_id()
+        std::cout << "[ActiveObject " << this->get_message_router_id()
                   << "] Unhandled message id: " << int(id) << "\n";
     }
 
@@ -133,38 +133,24 @@ public:
         receive(msg);
     }
 
-    using etl::imessage_router::accepts;
-
-    bool accepts(etl::message_id_t id) const override
-    {
-        return router_.accepts(id);
-    }
-
-    bool is_null_router() const override  { return false; }
-    bool is_producer() const override     { return false; }
-    bool is_consumer() const override     { return true; }
-
 private:
     void dispatch(const Envelope& env)
     {
-        // The buffer contains a valid copy of the original message object,
-        // including the etl::imessage base (which carries the message ID).
+        // Reinterpret the byte buffer as imessage and pass to the CRTP router.
+        // Router::receive() is a non-virtual qualified call — it bypasses our
+        // override above and dispatches directly to on_receive() on TDerived.
         const auto& msg = reinterpret_cast<const etl::imessage&>(env.data);
-        router_.receive(msg);
+        Router::receive(msg);
     }
 
     void run()
     {
         while (running_.load())
         {
-            // Drain all available messages
             Envelope env;
             while (queue_.pop(env))
-            {
                 dispatch(env);
-            }
 
-            // Wait for new messages or shutdown
             std::unique_lock<std::mutex> lock(mutex_);
             cv_.wait(lock, [this] {
                 return !queue_.empty() || !running_.load();
@@ -172,12 +158,11 @@ private:
         }
     }
 
-    etl::imessage_router& router_;
     etl::queue_mpmc_mutex<Envelope, QUEUE_SIZE> queue_;
-    std::thread thread_;
-    std::mutex mutex_;
-    std::condition_variable cv_;
-    std::atomic<bool> running_;
+    std::thread                                 thread_;
+    std::mutex                                  mutex_;
+    std::condition_variable                     cv_;
+    std::atomic<bool>                           running_;
 };
 
 #endif // ACTIVE_OBJECT_H

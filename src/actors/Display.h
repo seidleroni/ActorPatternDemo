@@ -4,15 +4,14 @@
 #include <iomanip>
 #include <iostream>
 
-#include "etl/message_router.h"
+#include "framework/ActiveObject.h"
 #include "messages/messages.h"
 
-// Display subscribes to TemperatureReading and StatusUpdate.
 // Read-only actor — presents data, never sends messages.
-class Display : public etl::message_router<Display, TemperatureReading, StatusUpdate>
+class Display : public ActiveObject<Display, 8, TemperatureReading, StatusUpdate>
 {
 public:
-    using message_router::message_router;
+    using ActiveObject::ActiveObject;
 
     void on_receive(const TemperatureReading& msg)
     {
