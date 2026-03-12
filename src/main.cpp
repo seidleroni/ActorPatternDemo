@@ -6,6 +6,8 @@
 #include "objects/Display.h"
 #include "objects/Heater.h"
 #include "objects/Simulator.h"
+#include "objects/I2cBusManager.h"
+#include "objects/PressureSensor.h"
 #include "messages/messages.h"
 
 // Set to false by signal_handler on Ctrl+C (SIGINT), which causes the main
@@ -32,6 +34,7 @@ int main()
         ROUTER_DISPLAY,
         ROUTER_HEATER,
         ROUTER_SIM_SENSOR,
+        ROUTER_I2C_BUS,
         NUM_MESSAGE_ROUTERS  // always last — used as the bus subscriber capacity
     };
 
@@ -40,12 +43,25 @@ int main()
     Controller controller(ROUTER_CONTROLLER, bus);
     Display    display(ROUTER_DISPLAY);
     Heater     heater(ROUTER_HEATER);
-    Simulator  sim(ROUTER_SIM_SENSOR, bus, 22.0f);
+    Simulator sim(ROUTER_SIM_SENSOR, bus, 22.0f);
+
+    // Pressure sensors — plain classes, NOT Active Objects.
+    // They implement II2cDevice and get registered with the bus manager.
+    // On real hardware you'd configure the actual I2C address and range here.
+    PressureSensor pressureP1(0x28, PRESSURE_P1, 0.0f, 15.0f, 14.7f, 0.003f);
+    PressureSensor pressureP2(0x36, PRESSURE_P2, 0.0f, 15.0f, 14.2f, -0.005f);
+
+    // I2C Bus Manager — the Active Object that owns the bus.
+    // Devices are injected; the manager doesn't know what's on the bus.
+    I2cBusManager<4> i2cBus(ROUTER_I2C_BUS, bus);
+    i2cBus.addDevice(pressureP1);
+    i2cBus.addDevice(pressureP2);
 
     bus.addSubscriber(controller);
     bus.addSubscriber(display);
     bus.addSubscriber(heater);
     bus.addSubscriber(sim);
+    bus.addSubscriber(i2cBus);
 
     bool first_tick = true;
 
@@ -59,9 +75,10 @@ int main()
 
         bus.publish(Tick{});
         sim.poll();          // advances physics, publishes TemperatureReading
+        i2cBus.poll();       // reads I2C sensors, publishes PressureReading
         controller.poll();   // processes TemperatureReading → publishes HeaterCommand/StatusUpdate
         heater.poll();       // processes HeaterCommand → FSM transition
-        display.poll();      // processes TemperatureReading + StatusUpdate → prints
+        display.poll();      // processes TemperatureReading + StatusUpdate + PressureReading → prints
 
         std::fflush(stdout);
         bsp::sleep_ms(1000);

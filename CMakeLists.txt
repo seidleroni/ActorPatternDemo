@@ -20,6 +20,7 @@ add_executable(ActorPatternDemo
     src/objects/ControllerFsm.cpp
     src/objects/Display.cpp
     src/objects/Heater.cpp
+    src/objects/PressureSensor.cpp
     src/objects/Simulator.cpp
 )
 target_include_directories(ActorPatternDemo PRIVATE src)

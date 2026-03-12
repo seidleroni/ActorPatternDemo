@@ -10,6 +10,8 @@ enum MessageId : etl::message_id_t {
     MSG_HEATER_COMMAND,
     MSG_STATUS_UPDATE,
     MSG_SENSOR_FAULT,
+    MSG_PRESSURE_READING,
+    MSG_I2C_BUS_FAULT,
     MSG_TICK
 };
 
@@ -44,5 +46,25 @@ struct StatusUpdate : etl::message<MSG_STATUS_UPDATE> {
 };
 
 struct SensorFault : etl::message<MSG_SENSOR_FAULT> {};
+
+// Pressure sensor identification — matches I2C device addresses on the bus.
+enum PressureSensorId : uint8_t {
+    PRESSURE_P1 = 0,
+    PRESSURE_P2 = 1
+};
+
+struct PressureReading : etl::message<MSG_PRESSURE_READING> {
+    PressureSensorId sensor_id;
+    float            pressure_psi;
+
+    PressureReading(PressureSensorId id, float psi)
+        : sensor_id(id), pressure_psi(psi) {}
+};
+
+struct I2cBusFault : etl::message<MSG_I2C_BUS_FAULT> {
+    uint8_t device_address;
+
+    explicit I2cBusFault(uint8_t addr) : device_address(addr) {}
+};
 
 struct Tick : etl::message<MSG_TICK> {};

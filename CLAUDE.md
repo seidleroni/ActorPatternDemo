@@ -27,8 +27,8 @@ CMAKE="/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/Commo
 CMakeLists.txt          # Build config, FetchContent for ETL
 src/main.cpp            # Entry point
 src/messages/           # ETL message definitions
-src/framework/          # ActiveObject base class, MessageBus + IMessageBus, FsmState helper
-src/objects/            # Concrete ActiveObject implementations
+src/framework/          # ActiveObject base class, MessageBus + IMessageBus, FsmState helper, II2cDevice interface
+src/objects/            # Concrete ActiveObject implementations and device drivers
 .vscode/                # VS Code build/debug config
 ```
 
@@ -37,7 +37,9 @@ src/objects/            # Concrete ActiveObject implementations
 - Objects communicate via `etl::message_bus` — no shared state
 - FSMs use `etl::fsm` for state management
 - Main super-loop publishes `Tick`, then polls each actor in deterministic order
-- Demo: Temperature Control System with Simulator, Controller, Heater, and Display actors
+- **I2cBusManager** Active Object exclusively owns the I2C bus; devices implement `II2cDevice` and are injected via `addDevice()` (dependency injection, bus manager stays generic)
+- **PressureSensor** is a plain class (NOT an Active Object) — it implements `II2cDevice` with Honeywell HSC wire protocol parsing and transfer function
+- Demo: Temperature Control System (Simulator, Controller, Heater, Display) + I2C pressure sensing (I2cBusManager, PressureSensor P1/P2)
 
 ## Conventions
 - C++20 (or newer if useful — no restriction on standard version)
