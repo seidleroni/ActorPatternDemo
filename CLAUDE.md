@@ -27,7 +27,7 @@ CMAKE="/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/Commo
 CMakeLists.txt          # Build config, FetchContent for ETL
 src/main.cpp            # Entry point
 src/messages/           # ETL message definitions
-src/framework/          # ActiveObject base class
+src/framework/          # ActiveObject base class, MessageBus + IMessageBus, FsmState helper
 src/objects/            # Concrete ActiveObject implementations
 .vscode/                # VS Code build/debug config
 ```
@@ -44,3 +44,5 @@ src/objects/            # Concrete ActiveObject implementations
 - ETL containers over STL where applicable (fixed-size, no heap)
 - Keep embedded feel: use `bsp::` namespace for board-support-package simulation
 - Console output shows object activity and state transitions for learning/debugging
+- Member variables use `m_` prefix (e.g. `m_queue`, `m_bus`)
+- Maximum one `return` statement per function — use a local result variable instead of early returns
