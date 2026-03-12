@@ -35,9 +35,9 @@ int main()
     Actuator   actuator(3);
 
     MessageBus<4> bus;
-    bus.subscribe(controller);
-    bus.subscribe(display);
-    bus.subscribe(actuator);
+    bus.addSubscriber(controller);
+    bus.addSubscriber(display);
+    bus.addSubscriber(actuator);
 
     controller.start();
     display.start();

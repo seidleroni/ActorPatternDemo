@@ -15,7 +15,7 @@ template <size_t MAX_SUBSCRIBERS>
 class MessageBus
 {
 public:
-    void subscribe(etl::imessage_router& router)
+    void addSubscriber(etl::imessage_router& router)
     {
         bus_.subscribe(router);
     }
