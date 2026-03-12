@@ -22,34 +22,33 @@ int main()
 {
     std::signal(SIGINT, signal_handler);
 
-    std::cout << "=== Phase 3: Active Object Pattern Demo ===\n";
+    std::cout << "=== Active Object Pattern Demo ===\n";
     std::cout << "Each actor runs on its own thread with a message queue.\n";
     std::cout << "Press Ctrl+C to exit\n\n";
 
-    // Raw actors — unchanged from Phase 2.
+    // Actors: each is an etl::message_router that handles specific message types.
     Controller controller(1);
     Display    display(2);
     Actuator   actuator(3);
 
-    // Wrap each actor in an ActiveObject (composition, not inheritance).
-    // Template args: queue size, then the concrete message types to accept.
-    // Constructor args: unique router ID (different from the inner router), inner router ref.
+    // ActiveObjects: wrap each actor with its own thread and queue.
+    // Template args: <queue depth, accepted message types...>
+    // Constructor args: (bus router ID, wrapped actor)
     ActiveObject<8, TemperatureReading, SetPoint>    ao_controller(10, controller);
     ActiveObject<8, TemperatureReading, StatusUpdate> ao_display(20, display);
     ActiveObject<8, HeaterCommand>                    ao_actuator(30, actuator);
 
-    // Subscribe the ActiveObjects (not the raw actors) to the bus.
+    // The bus routes messages to ActiveObjects, which enqueue asynchronously.
     etl::message_bus<4> bus;
     bus.subscribe(ao_controller);
     bus.subscribe(ao_display);
     bus.subscribe(ao_actuator);
 
-    // Start worker threads.
     ao_controller.start();
     ao_display.start();
     ao_actuator.start();
 
-    // Simulation state
+    // Bang-bang temperature control simulation
     float simulated_temp_C = 22.0f;
     float target_C         = 25.0f;
     bool  heater_on        = false;
@@ -66,6 +65,7 @@ int main()
             bus.receive(SetPoint(target_C));
         }
 
+        // Only publish HeaterCommand on state change
         bool should_heat = simulated_temp_C < target_C;
         if (should_heat != heater_on)
         {
@@ -75,6 +75,7 @@ int main()
 
         bus.receive(StatusUpdate(simulated_temp_C, target_C, heater_on));
 
+        // Advance simulation: +0.5 C/tick heating, -0.2 C/tick cooling
         if (heater_on)
             simulated_temp_C += 0.5f;
         else
@@ -88,7 +89,6 @@ int main()
 
     std::cout << "\nShutting down...\n";
 
-    // Stop all active objects (joins worker threads, drains queues).
     ao_controller.stop();
     ao_display.stop();
     ao_actuator.stop();

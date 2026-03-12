@@ -8,7 +8,7 @@
 #include "messages/messages.h"
 
 // Display subscribes to TemperatureReading and StatusUpdate.
-// It is responsible solely for presenting data — it never sends messages.
+// Read-only actor — presents data, never sends messages.
 class Display : public etl::message_router<Display, TemperatureReading, StatusUpdate>
 {
 public:
@@ -20,7 +20,6 @@ public:
                   << std::fixed << std::setprecision(1) << msg.temperature_C << " C\n";
     }
 
-    // StatusUpdate gives a full snapshot: current temp, target, and heater state.
     void on_receive(const StatusUpdate& msg)
     {
         std::cout << "[Display]    Status - current: "
