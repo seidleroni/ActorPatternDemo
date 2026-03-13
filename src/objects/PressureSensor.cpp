@@ -16,42 +16,54 @@ PressureSensor::PressureSensor(uint8_t i2c_address, PressureSensorId sensor_id,
 {
 }
 
-// --- II2cDevice: processData ---
-// Called by the bus manager after a successful I2C read.
-// We parse the raw wire bytes, check status, convert to PSI, and publish.
-void PressureSensor::processData(const uint8_t* data, size_t len, IMessageBus& bus)
+// --- II2cDevice: nextTransaction ---
+// This sensor always wants a plain 4-byte receive — no register address needed.
+// The Honeywell HSC begins transmitting data immediately after the START condition.
+I2cTransaction PressureSensor::nextTransaction()
 {
-    ParsedReading parsed = parseWireBytes(data, len);
+    I2cTransaction txn{};
+    txn.type  = I2cTransaction::RECEIVE;
+    txn.rxLen = WIRE_BYTES;
+    return txn;
+}
 
-    if (parsed.status != 0)
+// --- II2cDevice: processResult ---
+// Called by the bus manager after the I2C transaction completes.
+// We parse the raw wire bytes, check status, convert to PSI, and publish.
+void PressureSensor::processResult(const I2cResult& result, IMessageBus& bus)
+{
+    if (!result.success)
     {
-        // Status != 0 means stale data (1) or diagnostic fault (2..3)
-        bsp::printf("[Pressure]   Sensor 0x%02X reports fault (status=%d)\n",
-                    m_address, parsed.status);
+        bsp::printf("[Pressure]   NACK from sensor 0x%02X — bus fault!\n", m_address);
         bus.publish(I2cBusFault(m_address));
     }
     else
     {
-        float psi = 0.0f;
-        bool ok = convertCounts(parsed.pressure_counts, psi);
+        ParsedReading parsed = parseWireBytes(result.rxData, result.rxLen);
 
-        if (ok)
+        if (parsed.status != 0)
         {
-            bus.publish(PressureReading(m_sensorId, psi));
+            // Status != 0 means stale data (1) or diagnostic fault (2..3)
+            bsp::printf("[Pressure]   Sensor 0x%02X reports fault (status=%d)\n",
+                        m_address, parsed.status);
+            bus.publish(I2cBusFault(m_address));
         }
         else
         {
-            bsp::printf("[Pressure]   Sensor 0x%02X conversion out of range\n", m_address);
-            bus.publish(I2cBusFault(m_address));
+            float psi = 0.0f;
+            bool ok = convertCounts(parsed.pressure_counts, psi);
+
+            if (ok)
+            {
+                bus.publish(PressureReading(m_sensorId, psi));
+            }
+            else
+            {
+                bsp::printf("[Pressure]   Sensor 0x%02X conversion out of range\n", m_address);
+                bus.publish(I2cBusFault(m_address));
+            }
         }
     }
-}
-
-// --- II2cDevice: onReadFault ---
-void PressureSensor::onReadFault(IMessageBus& bus)
-{
-    bsp::printf("[Pressure]   NACK from sensor 0x%02X — bus fault!\n", m_address);
-    bus.publish(I2cBusFault(m_address));
 }
 
 // --- Wire protocol parsing ---
@@ -67,8 +79,8 @@ PressureSensor::ParsedReading PressureSensor::parseWireBytes(
 
     if (len >= WIRE_BYTES)
     {
-        result.status           = (data[0] >> 6) & 0x03;
-        result.pressure_counts  = (static_cast<uint16_t>(data[0] & 0x3F) << 8) | data[1];
+        result.status             = (data[0] >> 6) & 0x03;
+        result.pressure_counts    = (static_cast<uint16_t>(data[0] & 0x3F) << 8) | data[1];
         result.temperature_counts = (static_cast<uint16_t>(data[2]) << 3) | (data[3] >> 5);
     }
     else
@@ -95,39 +107,47 @@ bool PressureSensor::convertCounts(uint16_t counts, float& out_psi) const
 }
 
 // --- Simulation ---
-// Fills a 4-byte buffer with the Honeywell wire format.
-// The bus manager calls this instead of HAL_I2C_Master_Receive().
-void PressureSensor::simulateRead(uint8_t* buf, size_t len, uint32_t tick_count)
+// Fills result as if HAL_I2C_Master_Receive() ran against this sensor.
+// The bus manager calls this instead of the real HAL function.
+void PressureSensor::simulateTransaction(const I2cTransaction& txn,
+                                         I2cResult& result,
+                                         uint32_t tick_count)
 {
-    std::memset(buf, 0, len);
+    result = I2cResult{};
 
-    // Simulate a sensor fault every 25 ticks on P2
-    bool fault = (m_sensorId == PRESSURE_P2 && tick_count > 0 && (tick_count % 25) == 0);
-
-    if (fault)
+    if (txn.type == I2cTransaction::RECEIVE && txn.rxLen >= WIRE_BYTES)
     {
-        // Status = 2 (diagnostic condition) in the top 2 bits
-        buf[0] = (2 << 6);
-    }
-    else if (len >= WIRE_BYTES)
-    {
-        // Drift the "true" pressure
-        m_simPressure_psi += m_simDriftRate;
+        result.success = true;
+        result.rxLen   = WIRE_BYTES;
 
-        // Add noise
-        float noise = 0.05f * std::sin(static_cast<float>(tick_count) * 0.7f + m_address);
-        float pressure = m_simPressure_psi + noise;
+        // Simulate a sensor fault every 25 ticks on P2
+        bool fault = (m_sensorId == PRESSURE_P2 && tick_count > 0 && (tick_count % 25) == 0);
 
-        // Reverse transfer function: PSI → ADC counts
-        float fraction = (pressure - m_rangeMin_psi) / (m_rangeMax_psi - m_rangeMin_psi);
-        auto counts = static_cast<uint16_t>(fraction * (COUNT_MAX - COUNT_MIN) + COUNT_MIN);
+        if (fault)
+        {
+            // Status = 2 (diagnostic condition) in the top 2 bits
+            result.rxData[0] = (2 << 6);
+        }
+        else
+        {
+            // Drift the "true" pressure
+            m_simPressure_psi += m_simDriftRate;
 
-        // Encode into Honeywell wire format
-        // byte 0: [status=0 (2 bits) | pressure_hi (6 bits)]
-        // byte 1: [pressure_lo (8 bits)]
-        buf[0] = static_cast<uint8_t>((counts >> 8) & 0x3F);  // status=0, top 6 bits
-        buf[1] = static_cast<uint8_t>(counts & 0xFF);
-        buf[2] = 0x40;  // ~25 C temperature placeholder
-        buf[3] = 0x00;
+            // Add noise
+            float noise    = 0.05f * std::sin(static_cast<float>(tick_count) * 0.7f + m_address);
+            float pressure = m_simPressure_psi + noise;
+
+            // Reverse transfer function: PSI → ADC counts
+            float fraction = (pressure - m_rangeMin_psi) / (m_rangeMax_psi - m_rangeMin_psi);
+            auto counts = static_cast<uint16_t>(fraction * (COUNT_MAX - COUNT_MIN) + COUNT_MIN);
+
+            // Encode into Honeywell wire format
+            // byte 0: [status=0 (2 bits) | pressure_hi (6 bits)]
+            // byte 1: [pressure_lo (8 bits)]
+            result.rxData[0] = static_cast<uint8_t>((counts >> 8) & 0x3F);
+            result.rxData[1] = static_cast<uint8_t>(counts & 0xFF);
+            result.rxData[2] = 0x40;  // ~25 C temperature placeholder
+            result.rxData[3] = 0x00;
+        }
     }
 }
