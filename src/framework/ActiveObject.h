@@ -68,10 +68,14 @@ public:
     // Called by the message bus to deliver a message. Instead of processing
     // it now, we store it in a message_packet and push it onto the queue.
     // Processing is deferred until poll() is called from the super-loop.
-    // Messages not in TMessages are silently ignored by message_packet.
+    // Messages not in TMessages are silently ignored.
     void receive(const etl::imessage& msg) override
     {
-        if (m_queue.full())
+        if (!Packet::accepts(msg))
+        {
+            // Message type is not in the handled set — ignore silently.
+        }
+        else if (m_queue.full())
         {
             bsp::printf("[ActiveObject %d] Queue full, dropped message id: %d\n",
                         int(this->get_message_router_id()),

@@ -25,3 +25,9 @@ add_executable(ActorPatternDemo
 )
 target_include_directories(ActorPatternDemo PRIVATE src)
 target_link_libraries(ActorPatternDemo PRIVATE etl::etl)
+
+option(BUILD_TESTING "Build unit tests" ON)
+if(BUILD_TESTING)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

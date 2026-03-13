@@ -10,12 +10,32 @@
                 "value": "x64",
                 "strategy": "set"
             }
+        },
+        {
+            "name": "test",
+            "displayName": "Visual Studio 2022 (Tests)",
+            "inherits": "default",
+            "cacheVariables": {
+                "BUILD_TESTING": "ON"
+            }
         }
     ],
     "buildPresets": [
         {
             "name": "default",
             "configurePreset": "default",
+            "configuration": "Debug"
+        },
+        {
+            "name": "test",
+            "configurePreset": "test",
+            "configuration": "Debug"
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "test",
+            "configurePreset": "test",
             "configuration": "Debug"
         }
     ]
