@@ -27,13 +27,16 @@ inline void sleep_ms(uint32_t ms)
 
 // --- Critical Section (interrupt guard) ---
 //
-// On real hardware (e.g. ARM Cortex-M):
-//   disableInterrupts() → __disable_irq()  (or raise BASEPRI for priority masking)
-//   enableInterrupts()  → __enable_irq()   (or restore BASEPRI)
+// Following Samek's QP/C++ pattern (QF_INT_DISABLE / QF_INT_ENABLE), these
+// are baked into every queue operation so the queue protects itself — callers
+// never need to think about ISR safety.
 //
-// In QP/C++, Samek calls these QF_INT_DISABLE / QF_INT_ENABLE and bakes them
-// into every queue operation. The queue protects itself — callers never need
-// to think about it. We follow the same principle here.
+// On real hardware the implementation must:
+//   1. Actually disable/enable interrupts (__disable_irq / __enable_irq,
+//      or BASEPRI manipulation for priority-based masking)
+//   2. Act as a compiler memory barrier so the optimizer cannot reorder
+//      protected memory operations across the boundary
+// Both properties are provided by the hardware intrinsics on Cortex-M.
 //
 // On PC simulation these are no-ops (single-threaded, no real interrupts).
 
@@ -41,10 +44,8 @@ inline void disableInterrupts() { /* no-op on PC */ }
 inline void enableInterrupts()  { /* no-op on PC */ }
 
 // RAII critical section guard. Disables interrupts on construction,
-// re-enables on destruction. Use this instead of raw disable/enable
-// to guarantee interrupts are always restored, even on early exit.
-//
-// On Cortex-M this compiles to a single CPSID I / CPSIE I pair.
+// re-enables on destruction. Guarantees interrupts are always restored,
+// even if the protected scope exits early.
 class CriticalSection
 {
 public:
