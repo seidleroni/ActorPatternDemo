@@ -13,6 +13,8 @@ FetchContent_MakeAvailable(googletest)
 add_executable(ActiveObjectTests
     ActiveObjectTest.cpp
     MessageBusTest.cpp
+    I2cBusManagerTest.cpp
+    ${CMAKE_SOURCE_DIR}/src/bsp/bsp_i2c.cpp
 )
 
 target_include_directories(ActiveObjectTests PRIVATE ${CMAKE_SOURCE_DIR}/src)

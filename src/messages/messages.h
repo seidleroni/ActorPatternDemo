@@ -3,6 +3,8 @@
 #include "etl/message.h"
 #include "etl/message_types.h"
 
+#include "framework/I2cTransaction.h"
+
 // Message IDs — used by etl::message_bus to route to the correct subscribers.
 enum MessageId : etl::message_id_t {
     MSG_TEMPERATURE_READING,
@@ -12,6 +14,7 @@ enum MessageId : etl::message_id_t {
     MSG_SENSOR_FAULT,
     MSG_PRESSURE_READING,
     MSG_I2C_BUS_FAULT,
+    MSG_I2C_TRANSFER_COMPLETE,
     MSG_TICK
 };
 
@@ -65,6 +68,17 @@ struct I2cBusFault : etl::message<MSG_I2C_BUS_FAULT> {
     uint8_t device_address;
 
     explicit I2cBusFault(uint8_t addr) : device_address(addr) {}
+};
+
+// I2cTransferComplete — posted by the ISR callback to the I2cBusManager's queue.
+// This is the event that crosses the ISR→Active Object boundary.
+// On real hardware, the ISR fires when DMA completes an I2C transfer.
+struct I2cTransferComplete : etl::message<MSG_I2C_TRANSFER_COMPLETE> {
+    I2cResult result;
+    uint8_t   deviceIndex;
+
+    I2cTransferComplete(const I2cResult& res, uint8_t idx)
+        : result(res), deviceIndex(idx) {}
 };
 
 struct Tick : etl::message<MSG_TICK> {};

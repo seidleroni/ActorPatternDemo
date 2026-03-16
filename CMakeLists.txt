@@ -16,6 +16,7 @@ FetchContent_MakeAvailable(etl)
 
 add_executable(ActorPatternDemo
     src/main.cpp
+    src/bsp/bsp_i2c.cpp
     src/objects/Controller.cpp
     src/objects/ControllerFsm.cpp
     src/objects/Display.cpp

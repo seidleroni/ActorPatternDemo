@@ -28,16 +28,24 @@ CMakeLists.txt          # Build config, FetchContent for ETL
 src/main.cpp            # Entry point
 src/messages/           # ETL message definitions
 src/framework/          # ActiveObject base class, MessageBus + IMessageBus, FsmState helper, II2cDevice interface
+src/bsp/               # Board support package — PC simulation (printf, sleep, I2C interrupt sim, critical sections)
 src/objects/            # Concrete ActiveObject implementations and device drivers
 .vscode/                # VS Code build/debug config
+tests/                  # Google Test unit tests
 ```
 
 ## Architecture
-- **ActiveObject** base class: inherits `etl::message_router` (CRTP) + owns `etl::queue` — single-threaded, poll-based run-to-completion event loop
+- **ActiveObject** base class: inherits `etl::message_router` (CRTP) + owns `etl::queue` — single-threaded, poll-based run-to-completion event loop. Queue operations use `bsp::CriticalSection` (Samek's pattern: the queue protects itself, safe from both thread and ISR context)
 - Objects communicate via `etl::message_bus` — no shared state
 - FSMs use `etl::fsm` for state management
 - Main super-loop publishes `Tick`, then polls each actor in deterministic order
-- **I2cBusManager** Active Object exclusively owns the I2C bus; devices implement `II2cDevice` and are injected via `addDevice()` (dependency injection, bus manager stays generic)
+- **I2cBusManager** Active Object exclusively owns the I2C bus; uses interrupt-driven (DMA) transfers with Samek's ISR→AO pattern:
+  - `Tick` → starts non-blocking DMA transfer via `bsp::i2cStartDmaTransfer()`
+  - ISR fires → `etl::callback_service` + `etl::function_mp` dispatches to `onIsrCallback()`
+  - `onIsrCallback()` posts `I2cTransferComplete` to own queue (minimal ISR work)
+  - `poll()` → `on_receive(I2cTransferComplete)` processes result, starts next device or returns to IDLE
+  - Devices implement `II2cDevice` and are injected via `addDevice()` (dependency injection, bus manager stays generic)
+- **BSP interrupt simulation** (`src/bsp/bsp_i2c.*`): simulates DMA transfers and ISR dispatch. On real hardware, `simulateI2cInterrupt()` wouldn't exist — the NVIC fires asynchronously. `bsp::CriticalSection` maps to `__disable_irq()`/`__enable_irq()` on Cortex-M (no-ops on PC)
 - **PressureSensor** is a plain class (NOT an Active Object) — it implements `II2cDevice` with Honeywell HSC wire protocol parsing and transfer function
 - Demo: Temperature Control System (Simulator, Controller, Heater, Display) + I2C pressure sensing (I2cBusManager, PressureSensor P1/P2)
 

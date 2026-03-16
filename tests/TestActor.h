@@ -11,14 +11,22 @@
 
 class TestActor : public ActiveObject<TestActor, 4, TemperatureReading, SetPoint>
 {
+    friend Router;
+
 public:
     explicit TestActor(etl::message_router_id_t id = 1)
         : ActiveObject(id)
     {
     }
 
-    // --- Handler overloads called by CRTP dispatch ---
+    // --- Recorded data for test assertions ---
 
+    std::vector<etl::message_id_t> m_received_ids;
+    std::vector<float>             m_temperatures;
+    std::vector<float>             m_setpoints;
+    std::vector<etl::message_id_t> m_unknown_ids;
+
+private:
     void on_receive(const TemperatureReading& msg)
     {
         m_received_ids.push_back(msg.get_message_id());
@@ -35,11 +43,4 @@ public:
     {
         m_unknown_ids.push_back(msg.get_message_id());
     }
-
-    // --- Recorded data for test assertions ---
-
-    std::vector<etl::message_id_t> m_received_ids;
-    std::vector<float>             m_temperatures;
-    std::vector<float>             m_setpoints;
-    std::vector<etl::message_id_t> m_unknown_ids;
 };

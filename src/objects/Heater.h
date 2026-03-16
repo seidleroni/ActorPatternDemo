@@ -58,12 +58,14 @@ private:
 // ---------------------------------------------------------------------------
 class Heater : public ActiveObject<Heater, 8, HeaterCommand>
 {
+    friend Router;
+
 public:
     explicit Heater(etl::message_router_id_t id);
 
+private:
     void on_receive(const HeaterCommand& msg);
     void on_receive_unknown(const etl::imessage& msg);
 
-private:
     HeaterFsm m_fsm;
 };

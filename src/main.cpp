@@ -1,6 +1,7 @@
 #include <csignal>
 
 #include "bsp/bsp.h"
+#include "bsp/bsp_i2c.h"
 #include "framework/MessageBus.h"
 #include "objects/Controller.h"
 #include "objects/Display.h"
@@ -75,7 +76,20 @@ int main()
 
         bus.publish(Tick{});
         sim.poll();          // advances physics, publishes TemperatureReading
-        i2cBus.poll();       // reads I2C sensors, publishes PressureReading
+        i2cBus.poll();       // processes Tick → starts DMA for first device (non-blocking)
+
+        // Simulate ISR firing after each DMA transfer completes.
+        // On real hardware this loop does NOT exist — the NVIC fires
+        // I2C1_EV_IRQHandler asynchronously when DMA completes.
+        // In our single-threaded simulation, we explicitly trigger each ISR
+        // then let the bus manager process the result (which may start the
+        // next device's transfer). The loop services all devices within one tick.
+        while (bsp::i2cTransferPending())
+        {
+            bsp::simulateI2cInterrupt();  // ISR fires → posts I2cTransferComplete
+            i2cBus.poll();                // processes result → may start next device
+        }
+
         controller.poll();   // processes TemperatureReading → publishes HeaterCommand/StatusUpdate
         heater.poll();       // processes HeaterCommand → FSM transition
         display.poll();      // processes TemperatureReading + StatusUpdate + PressureReading → prints
