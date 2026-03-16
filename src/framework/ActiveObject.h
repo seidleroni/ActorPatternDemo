@@ -55,16 +55,6 @@
 template <typename TDerived, size_t QUEUE_SIZE, typename... TMessages>
 class ActiveObject : public etl::message_router<TDerived, TMessages...>
 {
-protected:
-    // Exposed so derived classes can write "friend Router;" to grant
-    // etl::message_router access to their private on_receive handlers.
-    using Router = etl::message_router<TDerived, TMessages...>;
-
-private:
-    // Type-erased container that can hold any handled message type by value.
-    // Handles alignment, sizing, copy construction, and destruction internally.
-    using Packet = etl::message_packet<TMessages...>;
-
 public:
     explicit ActiveObject(etl::message_router_id_t router_id)
         : Router(router_id)
@@ -152,7 +142,16 @@ public:
         }
     }
 
+protected:
+    // Exposed so derived classes can write "friend Router;" to grant
+    // etl::message_router access to their private on_receive handlers.
+    using Router = etl::message_router<TDerived, TMessages...>;
+
 private:
+    // Type-erased container that can hold any handled message type by value.
+    // Handles alignment, sizing, copy construction, and destruction internally.
+    using Packet = etl::message_packet<TMessages...>;
+
     // Extracts the message from the packet and passes it to the CRTP
     // base class for dispatch. The qualified call Router::receive()
     // bypasses our override above and goes directly to etl::message_router,
