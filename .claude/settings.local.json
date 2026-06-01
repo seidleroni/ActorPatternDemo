@@ -9,7 +9,31 @@
       "Bash(xargs grep:*)",
       "Bash(\"$CMAKE\":*)",
       "Bash(timeout 5 ./build/Debug/ActorPatternDemo.exe:*)",
-      "Bash(timeout 4 ./build/Debug/ActorPatternDemo.exe:*)"
+      "Bash(timeout 4 ./build/Debug/ActorPatternDemo.exe:*)",
+      "Bash(timeout 8 ./build/Debug/ActorPatternDemo.exe:*)",
+      "Bash(timeout 10 ./build/Debug/ActorPatternDemo.exe:*)",
+      "Bash(timeout 6 ./build/Debug/ActorPatternDemo.exe:*)",
+      "Bash(find /c/work/Sandbox/ActorPattern/ActorPatternDemo/src -type f \\\\\\( -name \"*.cpp\" -o -name \"*.h\" -o -name \"*.hpp\" \\\\\\) 2>/dev/null | sort)",
+      "Bash(CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset default 2>&1)",
+      "Bash(timeout 25 ./build/Debug/ActorPatternDemo.exe 2>&1 || true)",
+      "Bash(./build/Debug/ActorPatternDemo.exe)",
+      "Bash(git add:*)",
+      "Bash(git push:*)",
+      "Bash(cd \"C:\\\\work\\\\Sandbox\\\\ActorPattern\\\\ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset default 2>&1)",
+      "Bash(ls -la \"C:\\\\work\\\\Sandbox\\\\ActorPattern\\\\ActorPatternDemo\\\\build\\\\_deps\\\\etl-src\\\\include\\\\etl\" | grep -E \"\\\\.h$\" | wc -l)",
+      "Bash(ls -1d \"C:\\\\work\\\\Sandbox\\\\ActorPattern\\\\ActorPatternDemo\\\\build\\\\_deps\\\\etl-src\\\\examples\"/*/ | sed 's|.*/||' | sort)",
+      "Bash(grep -l \"imessage_router\\\\|message_router\" \"C:\\\\work\\\\Sandbox\\\\ActorPattern\\\\ActorPatternDemo\\\\build\\\\_deps\\\\etl-src\\\\include\\\\etl\"/*.h | head -10)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --preset test 2>&1)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset test 2>&1)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset test -- /p:CL_MPCount=1 2>&1)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset test -- /maxcpucount:1 2>&1)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo/build\" && CTEST=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/ctest.exe\" && \"$CTEST\" -C Debug --output-on-failure 2>&1)",
+      "Bash(cd \"C:/work/Sandbox/ActorPattern/ActorPatternDemo\" && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset test -- /maxcpucount:1 2>&1 && CTEST=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/ctest.exe\" && \"$CTEST\" -C Debug --test-dir build 2>&1)",
+      "Bash(cd C:/work/Sandbox/ActorPattern/ActorPatternDemo && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset default 2>&1)",
+      "Bash(cd C:/work/Sandbox/ActorPattern/ActorPatternDemo && ./build/tests/Debug/ActiveObjectTests.exe 2>&1)",
+      "Bash(cd C:/work/Sandbox/ActorPattern/ActorPatternDemo && CMAKE=\"/c/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe\" && \"$CMAKE\" --build --preset default 2>&1 | head -30)",
+      "Bash(cd C:/work/Sandbox/ActorPattern/ActorPatternDemo && ./build/tests/Debug/ActiveObjectTests.exe --gtest_print_time=1 2>&1)",
+      "Bash(./build/tests/Debug/ActiveObjectTests.exe 2>&1)"
     ]
   }
 }
